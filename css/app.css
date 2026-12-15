@@ -187,3 +187,26 @@
   .mon-info { margin-top: .9rem; }
   .mv-sm { font-size: 1.1rem; }
   .seg input:disabled + label { opacity: .4; cursor: not-allowed; }
+
+  /* ─── Export ────────────────────────────────────────────── */
+  .ex-h { font-size: .8rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text3); margin: .2rem 0 .45rem; }
+  .ex-row { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: .8rem; }
+  .btn-sm { padding: .4rem .7rem; font-size: .82rem; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .ex-note { display: block; color: var(--text3); font-size: .8rem; line-height: 1.45; }
+  .print-only { display: none; }
+
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    html { font-size: 12px; }
+    body { background: #fff !important; padding: 0; }
+    .no-print, .typebar, .btn, .range, .pat-ctl, .mon-ctl, .seg, .footer { display: none !important; }
+    .print-only { display: block; }
+    .print-meta { font-size: .85rem; color: #475569; margin-top: .3rem; }
+    .card, .eq-ref { box-shadow: none; break-inside: avoid; border-color: #cbd5e1; }
+    .grid { grid-template-columns: 1fr 1fr; }
+    .plot-row { grid-template-columns: 1fr 1fr; }
+    #card-mon, #card-results, .eq-ref { break-before: auto; }
+    canvas.plot { max-width: 100%; height: auto !important; }
+    .mg { grid-template-columns: repeat(3, 1fr); }
+  }

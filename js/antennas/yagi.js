@@ -121,6 +121,16 @@ registerAntenna({
       };
     }
     out.patternAt = function (fG) { var kf = 2 * PI * fG * 1e9 / C0; return { P: patt(solveAt(kf).I, kf) }; };
+    out.geom = (function () {
+      var A = a * mm, gp = Math.max(4 * A, lens[1] * mm / 200), parts = [];
+      for (var j = 0; j < N; j++) {
+        var x = xs[j] * mm, hl = lens[j] / 2 * mm, nm = j === 0 ? 'reflector' : j === 1 ? 'driven' : 'director_' + (j - 1);
+        if (j === 1) parts.push({ kind: 'cylz', name: 'driven_lower', cx: x, cy: 0, r: A, z0: -hl, z1: -gp / 2 }, { kind: 'cylz', name: 'driven_upper', cx: x, cy: 0, r: A, z0: gp / 2, z1: hl });
+        else parts.push({ kind: 'cylz', name: nm, cx: x, cy: 0, r: A, z0: -hl, z1: hl });
+      }
+      return finishGeom({ name: out.tag + ', ' + v.f + ' GHz', f0: v.f, fa: v.f * 0.88, fb: v.f * 1.12, z0: v.z0, cad: true, sub: null, ground: null, parts: parts, portWidth: 2 * A,
+        port: { p1: [0, 0, -gp / 2], p2: [0, 0, gp / 2] }, note: 'Elements along z, boom along x (the boom is not drawn). The driven element has a ' + fmt(gp, 2) + ' mm gap with a discrete port.' });
+    })();
     out.fields = function (fG) {
       var kf = 2 * PI * fG * 1e9 / C0, lamf = C0 / (fG * 1e9), sol = solveAt(kf), Pacc = portAt(fG).Pacc;
       var sc = Math.sqrt(2 * Pacc / (cabs2(sol.I[1]) * Math.max(sol.Zin[0], 1e-9)));

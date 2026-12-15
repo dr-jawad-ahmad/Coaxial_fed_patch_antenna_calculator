@@ -133,6 +133,17 @@ registerAntenna({
     o.push(svgText(40 + L * sx / 2, 168, 'pₑ = pₕ = ' + fmt(d.pe * mm, 1) + ' mm', { size: 9, anchor: 'middle' }));
     out.diagram = svgWrap(240, 174, o.join(''), 'Horn side views');
     out.f0 = v.f;
+    out.geom = (function () {
+      var A1 = d.a1 * mm / 2, B1 = d.b1 * mm / 2, A0 = a * mm / 2, B0 = b * mm / 2, P = d.pe * mm, Lw = lam * mm, parts = [];
+      function box(ax, by, z) { return [[-ax, -by, z], [ax, -by, z], [ax, by, z], [-ax, by, z], [-ax, -by, z]]; }
+      parts.push({ kind: 'line3d', name: 'guide_start', pts: box(A0, B0, -Lw) }, { kind: 'line3d', name: 'guide_end', pts: box(A0, B0, 0) }, { kind: 'line3d', name: 'aperture', pts: box(A1, B1, P) });
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (s, i) {
+        parts.push({ kind: 'line3d', name: 'guide_edge' + i, pts: [[s[0] * A0, s[1] * B0, -Lw], [s[0] * A0, s[1] * B0, 0]] });
+        parts.push({ kind: 'line3d', name: 'flare_edge' + i, pts: [[s[0] * A0, s[1] * B0, 0], [s[0] * A1, s[1] * B1, P]] });
+      });
+      return finishGeom({ name: out.tag + ', ' + v.f + ' GHz', f0: v.f, fa: v.f * 0.9, fb: v.f * 1.1, z0: 50, cad: false, sub: null, ground: null, port: null, parts: parts,
+        note: 'DXF only: a 3D wireframe of the inner walls (1 λ of waveguide, then the flare). Loft the walls in your CAD tool and add a waveguide port at the start.' });
+    })();
     out.patternAt = function (fG) { var kf = 2 * PI * fG * 1e9 / C0; return { P: function (th, ph) { return hornPower(th, ph, kf, d.a1, d.b1, rho1, rho2); } }; };
     out.fields = function (fG) {
       var kf = 2 * PI * fG * 1e9 / C0, E0 = Math.sqrt(4 * ETA0 / (d.a1 * d.b1)), A = d.a1 / 2, B = d.b1 / 2;

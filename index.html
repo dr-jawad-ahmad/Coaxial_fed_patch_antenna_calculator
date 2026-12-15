@@ -15,6 +15,7 @@
       <h1 id="title">Antenna Design Calculator</h1>
       <span class="ref" id="mode-tag"></span>
     </div>
+    <div class="print-only print-meta">Antenna Design Calculator report · <span id="print-date"></span> · https://dr-jawad-ahmad.github.io/Coaxial_fed_patch_antenna_calculator/</div>
   </div>
 
   <nav class="typebar" id="typebar" aria-label="Antenna type"></nav>
@@ -25,6 +26,25 @@
         <div class="card-title">Design parameters</div>
         <div id="inputs"></div>
         <div id="status-badge"></div>
+      </div>
+      <div class="card no-print" id="card-export">
+        <div class="card-title">Export</div>
+        <div class="ex-h">Report and data</div>
+        <div class="ex-row">
+          <button class="btn" type="button" onclick="exportReport()" title="Opens the print dialog; choose Save as PDF">Report (PDF)</button>
+          <button class="btn" type="button" onclick="exportResultsCSV()">Results CSV</button>
+          <button class="btn" type="button" id="ex-s11" onclick="exportS11CSV()">S₁₁ / Z sweep CSV</button>
+          <button class="btn" type="button" id="ex-pat" onclick="exportPatternCSV()">Pattern CSV</button>
+          <button class="btn" type="button" id="ex-field" onclick="exportFieldCSV()">Field map CSV</button>
+        </div>
+        <div class="ex-h">Geometry</div>
+        <div class="ex-row">
+          <button class="btn" type="button" id="ex-dxf" onclick="exportDXF()">DXF</button>
+          <button class="btn" type="button" id="ex-cst" onclick="exportCST()">CST macro</button>
+          <button class="btn" type="button" id="ex-hfss" onclick="exportHFSS()">HFSS script</button>
+        </div>
+        <small class="ex-note" id="ex-geom-note"></small>
+        <div class="badge badge-warn hidden" id="export-msg"></div>
       </div>
     </div>
 
@@ -50,6 +70,7 @@
           <div class="field"><label for="fstart">Start (GHz)</label><input type="number" id="fstart" step="any" oninput="PL.userRange=true; computeS11()"></div>
           <div class="field"><label for="fstop">Stop (GHz)</label><input type="number" id="fstop" step="any" oninput="PL.userRange=true; computeS11()"></div>
           <button class="btn" type="button" onclick="PL.userRange=false; calc()">Auto range</button>
+          <button class="btn btn-sm no-print" type="button" onclick="exportPNG(['cS11'], 's11')">PNG</button>
         </div>
       </div>
       <canvas id="cS11" class="plot" height="360" aria-label="S11 in dB versus frequency"></canvas>
@@ -63,6 +84,7 @@
             <div class="card-title">Smith chart</div>
             <div class="plot-sub" id="smith-sub">Input reflection Γ over the S₁₁ range</div>
           </div>
+          <button class="btn btn-sm no-print" type="button" onclick="exportPNG(['cSmith'], 'smith')">PNG</button>
         </div>
         <canvas id="cSmith" class="plot" height="420" data-square="1" aria-label="Smith chart of the input impedance"></canvas>
         <div class="readout" id="smith-read"></div>
@@ -78,6 +100,7 @@
             <input type="radio" name="aux" id="aux-z" value="z" onchange="PL.aux=this.value; drawAux()"><label for="aux-z">Z (R, X)</label>
             <input type="radio" name="aux" id="aux-eff" value="eff" onchange="PL.aux=this.value; drawAux()"><label for="aux-eff">Efficiency</label>
           </div>
+          <button class="btn btn-sm no-print" type="button" onclick="exportPNG(['cAux'], PL.aux)">PNG</button>
         </div>
         <canvas id="cAux" class="plot" height="420" aria-label="VSWR, impedance or efficiency versus frequency"></canvas>
         <div class="readout" id="aux-read"></div>
@@ -91,7 +114,8 @@
             <div class="card-title">3D radiation pattern</div>
             <div class="plot-sub" id="p3d-sub">Gain in dBi. Drag to rotate.</div>
           </div>
-          <button class="btn" type="button" onclick="PL.view={az:-0.75,el:0.45}; draw3D()">Reset view</button>
+          <div class="ex-row"><button class="btn" type="button" onclick="PL.view={az:-0.75,el:0.45}; draw3D()">Reset view</button>
+          <button class="btn btn-sm no-print" type="button" onclick="exportPNG(['c3d'], 'pattern-3d')">PNG</button></div>
         </div>
         <div class="pat-ctl">
           <div class="field" id="pat-f-wrap"><label for="pat-f">Frequency (GHz)</label><input type="number" id="pat-f" step="any" onchange="setMonF(this.value, 'pat')"></div>
@@ -109,6 +133,7 @@
             <div class="card-title">2D pattern cuts</div>
             <div class="plot-sub" id="pcut-sub">Gain in dBi</div>
           </div>
+          <button class="btn btn-sm no-print" type="button" onclick="exportPNG(['cut0', 'cut1'], 'pattern-cuts')">PNG</button>
         </div>
         <div class="cuts">
           <div><div class="cut-title" id="cut0-t"></div><canvas id="cut0" class="plot" height="300" data-square="1" aria-label="First pattern cut"></canvas></div>
@@ -123,6 +148,7 @@
           <div class="card-title">Field monitor</div>
           <div class="plot-sub" id="mon-sub"></div>
         </div>
+        <button class="btn btn-sm no-print" type="button" onclick="exportPNG(['cMon'], 'field-' + PL.mon.q + '-' + (+PL.mon.f.toPrecision(6)) + 'GHz')">PNG</button>
       </div>
       <div class="mon-ctl">
         <div class="field"><label for="mon-f">Frequency (GHz)</label>
@@ -185,6 +211,7 @@
 <script src="js/analysis.js"></script>
 <script src="js/fields.js"></script>
 <script src="js/monitors.js"></script>
+<script src="js/export.js"></script>
 <script src="js/app.js"></script>
 <script src="js/antennas/patch.js"></script>
 <script src="js/antennas/circular.js"></script>

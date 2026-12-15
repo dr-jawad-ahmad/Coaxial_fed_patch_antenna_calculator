@@ -141,6 +141,16 @@ registerAntenna({
       var kf = 2 * PI * fG * 1e9 / C0, sq = k / kf;
       return { P: function (th, ph) { var st = Math.sin(th); return rectPatchPower(th, ph, el.W, el.Leff, h, kf) * arrayFactor1D(wx, dx, kf, st * Math.cos(ph) - u0 * sq) * arrayFactor1D(wy, dy, kf, st * Math.sin(ph) - v0 * sq); } };
     };
+    out.geom = (function () {
+      var H = v.hh, Lm = el.L * 1e3, Wm = el.W * 1e3, ex = Nx * dx * 1e3 / 2 + 3 * H, ey = Ny * dy * 1e3 / 2 + 3 * H, f0e = el.frCheck / 1e9, sp = s11.span, parts = [];
+      for (var i = 0; i < Nx; i++) for (var j = 0; j < Ny; j++) {
+        var cx = (i - (Nx - 1) / 2) * dx * 1e3, cy = (j - (Ny - 1) / 2) * dy * 1e3;
+        parts.push({ kind: 'rect', name: 'patch_' + (i + 1) + '_' + (j + 1), x0: cx - Lm / 2, x1: cx + Lm / 2, y0: cy - Wm / 2, y1: cy + Wm / 2, z: H });
+      }
+      return finishGeom({ name: out.tag + ', ' + v.fr + ' GHz', f0: f0e, fa: f0e * (1 - sp), fb: f0e * (1 + sp), z0: 50, cad: Nx * Ny <= 256, parts: parts, port: null,
+        sub: { er: v.er, tand: v.tand || 0, h: H, x0: -ex, x1: ex, y0: -ey, y1: ey }, ground: { x0: -ex, x1: ex, y0: -ey, y1: ey },
+        note: 'Patches, substrate and ground only: the feed network and ports are not drawn. ' + (Nx * Ny > 256 ? 'CST and HFSS scripts are limited to 256 elements.' : 'Add a port to each element (with its weight and phase) in the simulator.') });
+    })();
     out.fields = function (fG) {
       var f0e = el.frCheck / 1e9, p = portAt(fG), xq = el.Q * (fG / f0e - f0e / fG), w = 2 * PI * fG * 1e9, tot = 0, amp = [];
       for (var mm2 = 0; mm2 < Nx; mm2++) { amp.push([]); for (var nn = 0; nn < Ny; nn++) {

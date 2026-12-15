@@ -124,6 +124,14 @@ registerAntenna({
     out.diagram = svgWrap(240, 162, o.join(''), 'Top view of the circular patch');
     out.patternAt = function (fG) { var kae = 2 * PI * fG * 1e9 / C0 * c.ae; return { P: function (th, ph) { return circPatchPower(th, ph, kae); } }; };
     out.fields = function (fG) { return circPatchFields(c, h, fG, f0, ok ? rho0 : NaN); };
+    out.geom = (function () {
+      var A = c.a * mm, H = v.hh, sp = out.s11.span, e = A + 3 * H;
+      var g = { name: 'Circular patch, ' + v.fr + ' GHz', f0: f0, fa: f0 * (1 - sp), fb: f0 * (1 + sp), z0: Z0, cad: true,
+        sub: { er: v.er, tand: v.tand || 0, h: H, x0: -e, x1: e, y0: -e, y1: e }, ground: { x0: -e, x1: e, y0: -e, y1: e },
+        parts: [{ kind: 'circle', name: 'patch', cx: 0, cy: 0, r: A, z: H }], port: null, note: 'The port is a discrete (lumped) port from the ground to the patch at the probe position.' };
+      if (ok) { g.port = { p1: [rho0 * mm, 0, 0], p2: [rho0 * mm, 0, H] }; g.probe = [rho0 * mm, 0, v.dprobe / 2]; }
+      return finishGeom(g);
+    })();
     return out;
   }
 });
