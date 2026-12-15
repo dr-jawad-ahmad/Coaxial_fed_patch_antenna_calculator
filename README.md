@@ -20,6 +20,8 @@ A **field monitor** shows the E-field, H-field and surface current at any freque
 
 **Exports:** a PNG button on every plot; CSV files of the results, the S₁₁/impedance sweep, the pattern (cuts and full θ-φ grid) and the field map; a printable report (choose *Save as PDF* in the print dialog); and the geometry as DXF (all types except the UWB designs), a CST Studio macro or an Ansys HFSS script (patches, arrays, dipole, monopole, loop and Yagi). The CST and HFSS scripts build the geometry, materials, boundaries, a port where the feed is a probe, gap or line, and field monitors; check the port and mesh before solving.
 
+**Compare two designs:** save the current design as A or B (any two types), and the page overlays their S₁₁ and pattern cuts on one absolute scale and lists every input and result side by side with the difference. Saved designs stay in the browser.
+
 Printed antennas have a substrate library (FR4, Rogers RT/duroid, RO3000, RO4000 and TMM, Taconic, Arlon, alumina, quartz) that fills in εᵣ, tan δ and a common thickness. Check the values against the current datasheet.
 
 ## Files
@@ -32,6 +34,7 @@ Printed antennas have a substrate library (FR4, Rogers RT/duroid, RO3000, RO4000
 - `js/fields.js` – near-field formulas (dipole closed form, short current elements, patch cavity mode)
 - `js/monitors.js` – field monitor and pattern-at-frequency
 - `js/export.js` – PNG, CSV, report, DXF, CST and HFSS exports
+- `js/compare.js` – side-by-side comparison of two saved designs
 - `js/app.js` – antenna-type selector, inputs and results
 - `js/antennas/*.js` – one file per antenna family
 
