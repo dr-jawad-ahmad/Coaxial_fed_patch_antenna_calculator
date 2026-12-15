@@ -185,6 +185,39 @@
       <p class="note" id="mon-note"></p>
     </div>
 
+    <div class="card" id="card-compare">
+      <div class="plot-head">
+        <div>
+          <div class="card-title">Compare two designs</div>
+          <div class="plot-sub">Save the current design as A or B, change the inputs or the antenna type, then save the other. Saved designs stay in this browser.</div>
+        </div>
+      </div>
+      <div class="cmp-slots">
+        <div class="cmp-slot" style="border-color:#2563eb">
+          <div class="cmp-h" style="color:#2563eb">Design A</div><div class="cmp-desc" id="cmp-A"></div>
+          <div class="ex-row"><button class="btn btn-sm" type="button" onclick="saveDesign('A')">Save current as A</button><button class="btn btn-sm" type="button" id="cmp-load-A" onclick="loadDesign('A')">Load A</button><button class="btn btn-sm" type="button" id="cmp-clear-A" onclick="clearDesign('A')">Clear</button></div>
+        </div>
+        <div class="cmp-slot" style="border-color:#ea580c">
+          <div class="cmp-h" style="color:#ea580c">Design B</div><div class="cmp-desc" id="cmp-B"></div>
+          <div class="ex-row"><button class="btn btn-sm" type="button" onclick="saveDesign('B')">Save current as B</button><button class="btn btn-sm" type="button" id="cmp-load-B" onclick="loadDesign('B')">Load B</button><button class="btn btn-sm" type="button" id="cmp-clear-B" onclick="clearDesign('B')">Clear</button></div>
+        </div>
+      </div>
+      <p class="note" id="cmp-hint">Save two designs to see them side by side.</p>
+      <div id="cmp-body" class="hidden">
+        <div class="plot-row cmp-plots">
+          <div id="cmp-s11-wrap"><div class="cut-title">S₁₁</div><canvas id="cCmpS11" class="plot" height="340" aria-label="S11 of both designs"></canvas><div class="readout" id="cmp-s11-read"></div></div>
+          <div id="cmp-cut-wrap">
+            <div class="cuts">
+              <div><div class="cut-title" id="cmp-cut0-t"></div><canvas id="cCmpCut0" class="plot" height="300" data-square="1" aria-label="First pattern cut of both designs"></canvas></div>
+              <div><div class="cut-title" id="cmp-cut1-t"></div><canvas id="cCmpCut1" class="plot" height="300" data-square="1" aria-label="Second pattern cut of both designs"></canvas></div>
+            </div>
+            <p class="note" id="cmp-cut-note"></p>
+          </div>
+        </div>
+        <div class="cmp-table-wrap"><table class="eq-table cmp-table" id="cmp-table"></table></div>
+      </div>
+    </div>
+
     <div class="card" id="card-results">
       <div class="card-title">Computed results</div>
       <div id="results"></div>
@@ -212,6 +245,7 @@
 <script src="js/fields.js"></script>
 <script src="js/monitors.js"></script>
 <script src="js/export.js"></script>
+<script src="js/compare.js"></script>
 <script src="js/app.js"></script>
 <script src="js/antennas/patch.js"></script>
 <script src="js/antennas/circular.js"></script>
@@ -222,6 +256,6 @@
 <script src="js/antennas/yagi.js"></script>
 <script src="js/antennas/horn.js"></script>
 <script src="js/antennas/uwb.js"></script>
-<script>startApp();</script>
+<script>startApp(); drawCompare();</script>
 </body>
 </html>
