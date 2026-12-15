@@ -1,9 +1,28 @@
-# Coaxial_fed_patch_antenna_calculator
-Microstrip patch antenna calculator in a single HTML file, with no dependencies.
+# Antenna design calculator
 
-- **Patch shape:** rectangular or square (W = L, solved self-consistently).
-- **Feed:** coaxial probe or inset microstrip line.
-- **Outputs:** W, L, εᵣeff, ΔL, Leff, ground-plane size, radiation conductances G₁ and G₁₂ (numerical integration), edge resistance Rᵢₙ, feed position y₀ for a Z₀ match, probe reactance, feed-line width, notch gap, Q factors, bandwidth, radiation efficiency, directivity (two-slot model, numerical) and gain.
-- **Plots:** S₁₁ over a frequency range you choose, a rotatable 3D radiation pattern, and E-plane / H-plane polar cuts with half-power beamwidths.
+A free, browser-based antenna design calculator. Plain HTML, CSS and JavaScript with no dependencies and no build step.
 
-**Live calculator:** https://dr-jawad-ahmad.github.io/Coaxial_fed_patch_antenna_calculator/
+**Live:** https://dr-jawad-ahmad.github.io/Coaxial_fed_patch_antenna_calculator/
+
+## Antenna types
+
+| Group | Types | Model |
+|---|---|---|
+| Patch | Rectangular / square (coax, inset, edge feed with λ/4 transformer), circular, circularly polarized (nearly square or truncated corners) | Transmission-line and cavity models, numerical G₁/G₁₂, Jackson Q factors |
+| Arrays | Linear and planar patch arrays with beam steering, uniform or Dolph–Chebyshev taper | Element pattern × array factor, numerical directivity |
+| Wire | Dipole, monopole, small loop, axial-mode helix | Induced-EMF impedance (Si/Ci), small-loop formulas, Kraus helix formulas |
+| High gain | Yagi-Uda, optimum-gain pyramidal horn | Coupled-element induced-EMF solver; Fresnel-integral aperture model |
+| Wideband (approximate) | UWB printed disc monopole, Vivaldi | Empirical design rules |
+
+Each page shows dimensions, impedance, S₁₁ over a frequency range you choose, gain, a rotatable 3D pattern and two 2D cuts. The equations used are listed on every page.
+
+## Files
+
+- `index.html` – page layout
+- `css/app.css` – styles
+- `js/math.js` – Bessel, Si/Ci, Fresnel, complex algebra, dipole self and mutual impedance
+- `js/plots.js` – S₁₁, 3D pattern and polar-cut plots
+- `js/app.js` – antenna-type selector, inputs and results
+- `js/antennas/*.js` – one file per antenna family
+
+Link a page directly with its type, for example `#yagi`, `#horn` or `#circ`.
