@@ -18,6 +18,8 @@ Each page shows dimensions, impedance, S₁₁ over a frequency range you choose
 
 A **field monitor** shows the E-field, H-field and surface current at any frequency you pick, as a colour map with arrows, a peak or instantaneous (phase ωt, animated) view, and an editable dB or linear scale. The same frequency drives the 3D pattern and cuts, which can show gain, realized gain or directivity. The field models are analytical: cavity modes for the patches, the exact fields of the sinusoidal current for dipoles, monopoles and Yagi elements, short-element summation for the loop and helix, and the TE₁₀ aperture field for the horn. Fields are scaled to 1 W available at the port.
 
+**Exports:** a PNG button on every plot; CSV files of the results, the S₁₁/impedance sweep, the pattern (cuts and full θ-φ grid) and the field map; a printable report (choose *Save as PDF* in the print dialog); and the geometry as DXF (all types except the UWB designs), a CST Studio macro or an Ansys HFSS script (patches, arrays, dipole, monopole, loop and Yagi). The CST and HFSS scripts build the geometry, materials, boundaries, a port where the feed is a probe, gap or line, and field monitors; check the port and mesh before solving.
+
 Printed antennas have a substrate library (FR4, Rogers RT/duroid, RO3000, RO4000 and TMM, Taconic, Arlon, alumina, quartz) that fills in εᵣ, tan δ and a common thickness. Check the values against the current datasheet.
 
 ## Files
@@ -29,6 +31,7 @@ Printed antennas have a substrate library (FR4, Rogers RT/duroid, RO3000, RO4000
 - `js/analysis.js` – Smith chart, VSWR, impedance and efficiency plots
 - `js/fields.js` – near-field formulas (dipole closed form, short current elements, patch cavity mode)
 - `js/monitors.js` – field monitor and pattern-at-frequency
+- `js/export.js` – PNG, CSV, report, DXF, CST and HFSS exports
 - `js/app.js` – antenna-type selector, inputs and results
 - `js/antennas/*.js` – one file per antenna family
 

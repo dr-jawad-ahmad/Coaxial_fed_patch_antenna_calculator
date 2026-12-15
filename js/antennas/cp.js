@@ -137,6 +137,16 @@ registerAntenna({
       var kf = 2 * PI * fG * 1e9 / C0, mv = modeVolts(fG), wx = cabs2(mv[0]), wy = cabs2(mv[1]);
       return { P: function (th, ph) { return wx * rectPatchPower(th, ph, Wy, LeffXp, h, kf) + wy * rectPatchPower(th, ph - PI / 2, Wx, LeffYp, h, kf); } };
     };
+    out.geom = (function () {
+      var X = Wx * mm, Y = Wy * mm, H = v.hh, c = near ? 0 : cut * mm, sp = out.s11.span, e = Math.max(X, Y) / 2 + 3 * H, X1 = -X / 2, X2 = X / 2, Y1 = -Y / 2, Y2 = Y / 2, d = y0 * mm;
+      var g = { name: out.tag + ', ' + v.fr + ' GHz', f0: f0G, fa: f0G * (1 - sp), fb: f0G * (1 + sp), z0: Z0, cad: true,
+        sub: { er: er, tand: v.tand || 0, h: H, x0: -e, x1: e, y0: -e, y1: e }, ground: { x0: -e, x1: e, y0: -e, y1: e }, port: null,
+        note: 'The port is a discrete (lumped) port from the ground to the patch at the probe position.' };
+      g.parts = [near ? { kind: 'rect', name: 'patch', x0: X1, x1: X2, y0: Y1, y1: Y2, z: H }
+        : { kind: 'poly', name: 'patch', z: H, pts: rh ? [[X1, Y1], [X2 - c, Y1], [X2, Y1 + c], [X2, Y2], [X1 + c, Y2], [X1, Y2 - c]] : [[X1 + c, Y1], [X2, Y1], [X2, Y2 - c], [X2 - c, Y2], [X1, Y2], [X1, Y1 + c]] }];
+      if (ok) { var fp = near ? [X1 + d, Y1 + d] : [X1 + d, 0]; g.port = { p1: [fp[0], fp[1], 0], p2: [fp[0], fp[1], H] }; g.probe = [fp[0], fp[1], v.dprobe / 2]; }
+      return finishGeom(g);
+    })();
     out.fields = function (fG) {
       var mv = modeVolts(fG), w = 2 * PI * fG * 1e9, mg = 0.18 * Math.max(Wx, Wy), cc2 = near ? 0 : cut;
       function cut0(u, v) {

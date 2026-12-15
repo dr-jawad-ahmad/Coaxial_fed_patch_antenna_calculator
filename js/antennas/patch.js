@@ -210,6 +210,33 @@ registerAntenna({
     };
     out.patternAt = function (fG) { var kf = 2 * PI * fG * 1e9 / C0; return { P: function (th, ph) { return rectPatchPower(th, ph, r.W, r.Leff, h, kf); } }; };
     out.fields = function (fG) { return rectPatchFields(r, h, fG, f0, out.s11, feed, fd); };
+    out.geom = (function () {
+      var L = r.L * mm, W = r.W * mm, H = v.hh, sp = out.s11.span, g = { name: out.tag + ', ' + v.fr + ' GHz', f0: f0, fa: f0 * (1 - sp), fb: f0 * (1 + sp), z0: Z0, parts: [], port: null, cad: true };
+      var x0 = -L / 2 - 3 * H, x1 = L / 2 + 3 * H, yw = W / 2 + 3 * H;
+      if (feed === 'coax') {
+        g.parts.push({ kind: 'rect', name: 'patch', x0: -L / 2, x1: L / 2, y0: -W / 2, y1: W / 2, z: H });
+        if (ok) { var xp = -L / 2 + y0 * mm; g.port = { p1: [xp, 0, 0], p2: [xp, 0, H] }; g.probe = [xp, 0, v.dprobe / 2]; }
+        g.note = 'Coax feed: the port is a discrete (lumped) port from the ground to the patch at the probe position.';
+      } else if (feed === 'inset') {
+        var lf = r.lam / Math.sqrt(eeLine) / 4 * mm, w0 = W0 * mm, gp = gap * mm, d = isFinite(y0) ? y0 * mm : 0;
+        x0 = Math.min(x0, -L / 2 - lf);
+        g.parts.push({ kind: 'rect', name: 'patch', x0: -L / 2, x1: L / 2, y0: -W / 2, y1: W / 2, z: H, notch: d > 0 ? { x0: -L / 2, x1: -L / 2 + d, y0: -w0 / 2 - gp, y1: w0 / 2 + gp } : null });
+        g.parts.push({ kind: 'rect', name: 'feedline', x0: x0, x1: -L / 2 + d, y0: -w0 / 2, y1: w0 / 2, z: H });
+        g.port = { p1: [x0, 0, 0], p2: [x0, 0, H] }; g.portWidth = w0;
+        g.note = 'Inset feed: the port sits at the start of the feed line on the substrate edge. A waveguide port there is more accurate.';
+      } else {
+        var lqm = fd.lq * mm, ll = Math.max(3 * H, lqm / 2), wt = fd.Wt * mm, w0e = fd.W0 * mm;
+        x0 = -L / 2 - lqm - ll;
+        g.parts.push({ kind: 'rect', name: 'patch', x0: -L / 2, x1: L / 2, y0: -W / 2, y1: W / 2, z: H });
+        g.parts.push({ kind: 'rect', name: 'transformer', x0: -L / 2 - lqm, x1: -L / 2, y0: -wt / 2, y1: wt / 2, z: H });
+        g.parts.push({ kind: 'rect', name: 'feedline', x0: x0, x1: -L / 2 - lqm, y0: -w0e / 2, y1: w0e / 2, z: H });
+        g.port = { p1: [x0, 0, 0], p2: [x0, 0, H] }; g.portWidth = w0e;
+        g.note = 'Edge feed: the port sits at the start of the 50 Ω line on the substrate edge.';
+      }
+      g.sub = { er: v.er, tand: v.tand || 0, h: H, x0: x0, x1: x1, y0: -yw, y1: yw };
+      g.ground = { x0: x0, x1: x1, y0: -yw, y1: yw };
+      return finishGeom(g);
+    })();
     return out;
   }
 });

@@ -198,6 +198,7 @@ function calc() {
     return '<tr><td>' + e[0] + '</td><td>' + e[1] + '</td><td>' + e[2] + '</td></tr>';
   }).join('');
   updatePlots(R);
+  updateExportButtons(R);
 }
 
 /* SVG helpers for diagrams */

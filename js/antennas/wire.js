@@ -106,6 +106,21 @@ function wireAntenna(mono) {
       out.diagram = svgWrap(240, 162, o.join(''), mono ? 'Monopole' : 'Dipole');
       out.patternAt = function (fG) { var kf = 2 * PI * fG * 1e9 / C0; return { P: function (th) { var e = dipoleField(th, l, kf); return e * e; } }; };
       out.fields = function (fG) { return dipoleFields(fG, l, a, mono); };
+      out.geom = (function () {
+        var A = a * mm, hl = l / 2 * mm, gp = Math.max(4 * A, l * mm / 200), lamm = lam * mm, g = { name: out.tag + ', ' + v.f + ' GHz', f0: v.f, fa: v.f * 0.7, fb: v.f * 1.3, z0: v.z0, cad: true, sub: null, portWidth: 2 * A };
+        if (mono) {
+          g.ground = { x0: -lamm / 2, x1: lamm / 2, y0: -lamm / 2, y1: lamm / 2 };
+          g.parts = [{ kind: 'cylz', name: 'monopole', cx: 0, cy: 0, r: A, z0: gp, z1: hl }];
+          g.port = { p1: [0, 0, 0], p2: [0, 0, gp] };
+          g.note = 'The ground plane is drawn 1 λ square; the calculator assumes an infinite ground, so expect a small upward beam tilt.';
+        } else {
+          g.ground = null;
+          g.parts = [{ kind: 'cylz', name: 'arm_lower', cx: 0, cy: 0, r: A, z0: -hl, z1: -gp / 2 }, { kind: 'cylz', name: 'arm_upper', cx: 0, cy: 0, r: A, z0: gp / 2, z1: hl }];
+          g.port = { p1: [0, 0, -gp / 2], p2: [0, 0, gp / 2] };
+          g.note = 'The feed gap is ' + fmt(gp, 2) + ' mm with a discrete (lumped) port across it.';
+        }
+        return finishGeom(g);
+      })();
       out.diagramTitle = 'Geometry — side view (not to scale)';
       return out;
     }
@@ -193,6 +208,9 @@ registerAntenna({
     o.push(svgText(120, 158, 'feed (tuning C + transformer)', { size: 8.5, anchor: 'middle', fill: '#991b1b' }));
     out.diagram = svgWrap(240, 162, o.join(''), 'Small loop');
     out.patternAt = function () { return { P: function (th) { var s = Math.sin(th); return s * s; } }; };
+    out.geom = finishGeom({ name: out.tag + ', ' + v.f + ' GHz', f0: v.f, fa: v.f * 0.95, fb: v.f * 1.05, z0: v.z0, cad: true, sub: null, ground: null, port: null,
+      parts: [{ kind: 'torus', name: 'loop', R: v.ra, r: v.rb, z: 0 }],
+      note: 'One turn is drawn as a closed ring. Cut a feed gap, add the tuning capacitor and the port in the simulator.' });
     out.fields = function (fG) {
       var q = parts(fG * 1e9), Pacc = portAt(fG).Pacc, I = Math.sqrt(2 * Pacc / (q.Rr + q.RL)), kf = 2 * PI * fG * 1e9 / C0, ns = 96, pts = [], Is = [];
       for (var i = 0; i <= ns; i++) { var t = 2 * PI * i / ns; pts.push([a * Math.cos(t), a * Math.sin(t), 0]); if (i < ns) Is.push([I * N, 0]); }

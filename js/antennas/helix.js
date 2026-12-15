@@ -91,6 +91,13 @@ registerAntenna({
       var kf = 2 * PI * fG * 1e9 / C0, pf = pAt(fG);
       return { P: function (th) { var psi = kf * (S * Math.cos(th) - L0 / pf), s2 = Math.sin(psi / 2), af = Math.abs(s2) < 1e-9 ? N : Math.sin(N * psi / 2) / s2, e = Math.sin(PI / (2 * N)) * Math.cos(th) * af; return e * e; } };
     };
+    out.geom = (function () {
+      var pts = [], per = 36, r = D / 2 * mm, gs = 0.5 * lam * mm;
+      for (var i = 0; i <= N * per; i++) { var t = i / per; pts.push([r * Math.cos(2 * PI * t), r * Math.sin(2 * PI * t), S * mm * t]); }
+      return finishGeom({ name: out.tag + ', ' + v.f + ' GHz', f0: v.f, fa: v.f * 0.8, fb: v.f * 1.2, z0: v.z0, cad: false, sub: null, port: null,
+        ground: { x0: -gs, x1: gs, y0: -gs, y1: gs }, parts: [{ kind: 'line3d', name: 'helix', pts: pts }],
+        note: 'DXF only: the helix is a 3D centre-line curve (sweep a ' + fmt(v.dw, 2) + ' mm circle along it in your CAD tool). The ground square is 1 λ wide.' });
+    })();
     out.fields = function (fG) {
       var kf = 2 * PI * fG * 1e9 / C0, lf = C0 / (fG * 1e9), pf = pAt(fG), Rf = 140 * C / lf, I0 = Math.sqrt(2 * portAt(fG).Pacc / Rf);
       var per = Math.max(12, Math.min(24, Math.floor(720 / N))), ns = N * per, pts = [], Is = [], proj = [], Jv = [], aw = v.dw * 1e-3 / 2, rr = D / 2;
