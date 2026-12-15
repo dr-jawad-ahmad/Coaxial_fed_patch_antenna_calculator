@@ -115,7 +115,7 @@ registerAntenna({
         P: P, hemi: false, Pmax: Dn.Pmax, res: [72, 144],
         cuts: [{ name: 'E-plane (φ = 90°)', short: 'E-plane', phi: PI / 2 }, { name: 'H-plane (φ = 0°)', short: 'H-plane', phi: 0 }],
         decor: [{ pts: [[-0.25 * d.a1 / Math.max(d.a1, d.b1), -0.25 * d.b1 / Math.max(d.a1, d.b1), 0], [0.25 * d.a1 / Math.max(d.a1, d.b1), -0.25 * d.b1 / Math.max(d.a1, d.b1), 0], [0.25 * d.a1 / Math.max(d.a1, d.b1), 0.25 * d.b1 / Math.max(d.a1, d.b1), 0], [-0.25 * d.a1 / Math.max(d.a1, d.b1), 0.25 * d.b1 / Math.max(d.a1, d.b1), 0]], fill: 'rgba(100,116,139,.6)', stroke: '#334155' }],
-        label: 'D ≈ ' + fmt(dB10(Dc.Dp), 2) + ' dBi · beam along +z',
+        peak: dB10(Dc.Dp), label: 'D ≈ ' + fmt(dB10(Dc.Dp), 2) + ' dBi · beam along +z',
         note: 'Aperture-field model; the back hemisphere is only approximate.'
       }
     };

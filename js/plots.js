@@ -47,7 +47,12 @@ function updatePlots(R) {
     }
     computeS11();
   }
-  if (R.pattern) { preparePattern(); draw3D(); drawCuts(); }
+  if (R.pattern) {
+    var u = R.pattern.peak !== undefined ? (R.pattern.unit || 'dBi') : 'dB';
+    document.getElementById('p3d-sub').textContent = (R.pattern.peak !== undefined ? 'Gain in ' + u + ', peak ' + R.pattern.peak.toFixed(2) + ' ' + u + ', 40 dB range' : 'Relative dB') + '. Drag to rotate.';
+    document.getElementById('pcut-sub').textContent = R.pattern.peak !== undefined ? 'Gain in ' + u + ' (outer ring = peak ' + R.pattern.peak.toFixed(2) + ' ' + u + ')' : 'Relative dB';
+    preparePattern(); draw3D(); drawCuts();
+  }
 }
 
 /* ── S11 ── */
@@ -221,8 +226,9 @@ function draw3D() {
   for (var k = 0; k < bh; k++) { ctx.fillStyle = cmap(1 - k / bh); ctx.fillRect(bx, by + k, 14, 1.2); }
   ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.strokeRect(bx, by, 14, bh);
   ctx.fillStyle = '#334155'; ctx.font = '12px ' + FONT; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  for (var dv = 0; dv >= PL.FLOOR; dv -= 10) ctx.fillText(dv, bx - 5, by + bh * (dv / PL.FLOOR));
-  ctx.textAlign = 'center'; ctx.font = '600 12px ' + FONT; ctx.fillText('dB', bx + 7, by - 14);
+  var pk = pat.peak !== undefined ? pat.peak : 0, un = pat.peak !== undefined ? (pat.unit || 'dBi') : 'dB';
+  for (var dv = 0; dv >= PL.FLOOR; dv -= 10) ctx.fillText((pk + dv).toFixed(dv === 0 ? 1 : 0), bx - 5, by + bh * (dv / PL.FLOOR));
+  ctx.textAlign = 'center'; ctx.font = '600 12px ' + FONT; ctx.fillText(un, bx + 7, by - 14);
   ctx.textAlign = 'left'; ctx.font = '600 13px ' + FONT; ctx.fillStyle = '#334155';
   if (pat.label) ctx.fillText(pat.label, 12, S.h - 16);
 }
@@ -272,7 +278,7 @@ function drawPolar(id, cut, color) {
   ctx.lineWidth = 1; ctx.font = '11px ' + FONT;
   for (var d = 0; d >= FL; d -= 10) {
     ctx.beginPath(); ctx.arc(cx, cy, rad(d), 0, 2 * PI); ctx.strokeStyle = d === 0 ? '#94a3b8' : '#e2e8f0'; ctx.stroke();
-    if (d > FL) { ctx.fillStyle = '#64748b'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(d, cx + 3, cy - rad(d) - 1); }
+    if (d > FL) { var pk = PL.R.pattern.peak || 0; ctx.fillStyle = '#64748b'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText((pk + d).toFixed(d === 0 ? 1 : 0), cx + 3, cy - rad(d) - 1); }
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '12px ' + FONT;
   for (var a = -180; a < 180; a += 30) {

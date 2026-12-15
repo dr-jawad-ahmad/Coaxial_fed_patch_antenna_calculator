@@ -26,18 +26,13 @@
         <div id="inputs"></div>
         <div id="status-badge"></div>
       </div>
-      <div class="diagram-wrap" id="diagram-card">
-        <div class="diagram-title" id="diagram-title">Geometry</div>
-        <div id="diagram"></div>
-      </div>
     </div>
 
     <div>
-      <div class="card">
-        <div class="card-title">Computed results</div>
-        <div id="results"></div>
+      <div class="card design-card" id="diagram-card">
+        <div class="card-title" id="diagram-title">Geometry</div>
+        <div id="diagram"></div>
         <div id="result-badge"></div>
-        <p class="note" id="mode-note"></p>
       </div>
     </div>
   </div>
@@ -66,7 +61,7 @@
         <div class="plot-head">
           <div>
             <div class="card-title">3D radiation pattern</div>
-            <div class="plot-sub">Normalized, dB (0 dB = peak). Drag to rotate.</div>
+            <div class="plot-sub" id="p3d-sub">Gain in dBi. Drag to rotate.</div>
           </div>
           <button class="btn" type="button" onclick="PL.view={az:-0.75,el:0.45}; draw3D()">Reset view</button>
         </div>
@@ -76,7 +71,7 @@
         <div class="plot-head">
           <div>
             <div class="card-title">2D pattern cuts</div>
-            <div class="plot-sub">Normalized, dB (0 dB = peak)</div>
+            <div class="plot-sub" id="pcut-sub">Gain in dBi</div>
           </div>
         </div>
         <div class="cuts">
@@ -85,6 +80,11 @@
         </div>
         <p class="note" id="pat-note"></p>
       </div>
+    </div>
+    <div class="card" id="card-results">
+      <div class="card-title">Computed results</div>
+      <div id="results"></div>
+      <p class="note" id="mode-note"></p>
     </div>
   </div>
 

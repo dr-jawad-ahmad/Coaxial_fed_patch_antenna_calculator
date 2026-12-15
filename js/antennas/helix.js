@@ -73,7 +73,7 @@ registerAntenna({
         P: function (th) { return Pp(th); }, hemi: false, Pmax: Dn.Pmax, res: [90, 72],
         cuts: [{ name: 'Elevation, φ = 0°', short: 'elevation', phi: 0 }, { name: 'Elevation, φ = 90°', short: 'φ = 90°', phi: PI / 2 }],
         decor: [{ pts: (function () { var q = [], tot = Math.min(N, 30); for (var i = 0; i <= tot * 24; i++) { var t = 2 * PI * i / 24; q.push([0.12 * Math.cos(t), 0.12 * Math.sin(t), -0.6 + 0.6 * i / (tot * 24)]); } return q; })(), line: 1.6, stroke: '#b45309', front: true }],
-        label: 'D ≈ ' + fmt(dB10(Dk), 2) + ' dBic (Kraus) · beam along +z'
+        peak: dB10(Dk), unit: 'dBic', label: 'D ≈ ' + fmt(dB10(Dk), 2) + ' dBic (Kraus) · beam along +z'
       }
     };
     // diagram: side view of the coil

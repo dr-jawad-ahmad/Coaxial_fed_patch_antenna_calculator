@@ -83,7 +83,7 @@ function wireAntenna(mono) {
           P: function (th) { return P(th); }, hemi: mono, Pmax: D.Pmax,
           cuts: [{ name: 'Elevation, φ = 0° (E-plane)', short: 'E-plane', phi: 0 }, { name: 'Azimuth, θ = 90° (H-plane)', short: 'H-plane', theta: PI / 2 - (mono ? 0.0001 : 0) }],
           decor: [{ pts: [[0, 0, mono ? 0 : -0.5], [0, 0, 0.5]], line: 3, stroke: '#b45309', front: true }],
-          label: 'Gain ' + fmt(dB10(D.D * eff), 2) + ' dBi · D ' + fmt(dB10(D.D), 2) + ' dBi',
+          peak: dB10(D.D * eff), label: 'Gain ' + fmt(dB10(D.D * eff), 2) + ' dBi · D ' + fmt(dB10(D.D), 2) + ' dBi',
           note: mono ? 'Over an infinite ground plane.' : 'The wire lies along z.'
         }
       };
@@ -175,7 +175,7 @@ registerAntenna({
         P: function (th) { var s = Math.sin(th); return s * s; }, hemi: false, Pmax: 1,
         cuts: [{ name: 'Elevation, φ = 0°', short: 'elevation', phi: 0 }, { name: 'Azimuth, θ = 90°', short: 'azimuth', theta: PI / 2 }],
         decor: [{ pts: (function () { var q = []; for (var i = 0; i <= 32; i++) { var t = 2 * PI * i / 32; q.push([0.25 * Math.cos(t), 0.25 * Math.sin(t), 0]); } return q; })(), line: 3, stroke: '#b45309', front: true }],
-        label: 'Gain ' + fmt(dB10(D * eff), 2) + ' dBi · D 1.76 dBi', note: 'The loop lies in the x-y plane.'
+        peak: dB10(D * eff), label: 'Gain ' + fmt(dB10(D * eff), 2) + ' dBi · D 1.76 dBi', note: 'The loop lies in the x-y plane.'
       }
     };
     if (Cc / lam > 0.1) out.warnings.push('C = ' + (Cc / lam).toFixed(3) + ' λ is above 0.1 λ: the small-loop formulas lose accuracy (current is no longer uniform).');

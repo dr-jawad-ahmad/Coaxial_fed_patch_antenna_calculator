@@ -205,7 +205,7 @@ registerAntenna({
     out.s11 = { f0: f0, span: Math.max(0.04, Math.min(0.5, 5 * r.BWq)), Z: s11Z, Z0: Z0, note: 'Resonator model: total Q, resistance at the feed point' + (feed === 'coax' ? ' and probe reactance' : feed === 'edge' ? ' and the λ/4 transformer' : '') };
     out.pattern = {
       P: function (th, ph) { return rectPatchPower(th, ph, r.W, r.Leff, h, k0); }, hemi: true, cuts: PATCH_CUTS,
-      decor: patchDecor(r.L, r.W), label: 'Peak gain ' + fmt(dB10(r.gain), 2) + ' dBi · D₀ ' + fmt(dB10(r.D0), 2) + ' dBi',
+      decor: patchDecor(r.L, r.W), peak: dB10(r.gain), label: 'Peak gain ' + fmt(dB10(r.gain), 2) + ' dBi · D₀ ' + fmt(dB10(r.D0), 2) + ' dBi',
       note: 'Two-slot model over an infinite ground plane, so nothing radiates below it. A finite ground adds back radiation.'
     };
     return out;
