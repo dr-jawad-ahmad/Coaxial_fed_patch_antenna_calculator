@@ -84,7 +84,7 @@ function wireAntenna(mono) {
           P: function (th) { return P(th); }, hemi: mono, Pmax: D.Pmax,
           cuts: [{ name: 'Elevation, φ = 0° (E-plane)', short: 'E-plane', phi: 0 }, { name: 'Azimuth, θ = 90° (H-plane)', short: 'H-plane', theta: PI / 2 - (mono ? 0.0001 : 0) }],
           decor: [{ pts: [[0, 0, mono ? 0 : -0.5], [0, 0, 0.5]], line: 3, stroke: '#b45309', front: true }],
-          peak: dB10(D.D * eff), label: 'Gain ' + fmt(dB10(D.D * eff), 2) + ' dBi · D ' + fmt(dB10(D.D), 2) + ' dBi',
+          peak: dB10(D.D * eff), dir: D.D, label: 'Gain ' + fmt(dB10(D.D * eff), 2) + ' dBi · D ' + fmt(dB10(D.D), 2) + ' dBi',
           note: mono ? 'Over an infinite ground plane.' : 'The wire lies along z.'
         }
       };
@@ -104,6 +104,8 @@ function wireAntenna(mono) {
         o.push(svgText(xc - 10, 77, 'l = ' + fmt(l * mm, 1) + ' mm', { size: 10, anchor: 'middle', rot: -90 }));
       }
       out.diagram = svgWrap(240, 162, o.join(''), mono ? 'Monopole' : 'Dipole');
+      out.patternAt = function (fG) { var kf = 2 * PI * fG * 1e9 / C0; return { P: function (th) { var e = dipoleField(th, l, kf); return e * e; } }; };
+      out.fields = function (fG) { return dipoleFields(fG, l, a, mono); };
       out.diagramTitle = 'Geometry — side view (not to scale)';
       return out;
     }
@@ -177,7 +179,7 @@ registerAntenna({
         P: function (th) { var s = Math.sin(th); return s * s; }, hemi: false, Pmax: 1,
         cuts: [{ name: 'Elevation, φ = 0°', short: 'elevation', phi: 0 }, { name: 'Azimuth, θ = 90°', short: 'azimuth', theta: PI / 2 }],
         decor: [{ pts: (function () { var q = []; for (var i = 0; i <= 32; i++) { var t = 2 * PI * i / 32; q.push([0.25 * Math.cos(t), 0.25 * Math.sin(t), 0]); } return q; })(), line: 3, stroke: '#b45309', front: true }],
-        peak: dB10(D * eff), label: 'Gain ' + fmt(dB10(D * eff), 2) + ' dBi · D 1.76 dBi', note: 'The loop lies in the x-y plane.'
+        peak: dB10(D * eff), dir: D, label: 'Gain ' + fmt(dB10(D * eff), 2) + ' dBi · D 1.76 dBi', note: 'The loop lies in the x-y plane.'
       }
     };
     if (Cc / lam > 0.1) out.warnings.push('C = ' + (Cc / lam).toFixed(3) + ' λ is above 0.1 λ: the small-loop formulas lose accuracy (current is no longer uniform).');
@@ -190,7 +192,57 @@ registerAntenna({
     o.push('<circle cx="117" cy="' + (80 + R2) + '" r="2.5" fill="#dc2626"/><circle cx="123" cy="' + (80 + R2) + '" r="2.5" fill="#dc2626"/>');
     o.push(svgText(120, 158, 'feed (tuning C + transformer)', { size: 8.5, anchor: 'middle', fill: '#991b1b' }));
     out.diagram = svgWrap(240, 162, o.join(''), 'Small loop');
+    out.patternAt = function () { return { P: function (th) { var s = Math.sin(th); return s * s; } }; };
+    out.fields = function (fG) {
+      var q = parts(fG * 1e9), Pacc = portAt(fG).Pacc, I = Math.sqrt(2 * Pacc / (q.Rr + q.RL)), kf = 2 * PI * fG * 1e9 / C0, ns = 96, pts = [], Is = [];
+      for (var i = 0; i <= ns; i++) { var t = 2 * PI * i / ns; pts.push([a * Math.cos(t), a * Math.sin(t), 0]); if (i < ns) Is.push([I * N, 0]); }
+      var half = 3 * a, ring = [], Jw = [];
+      for (i = 0; i <= ns; i++) { ring.push([pts[i][0], pts[i][1]]); Jw.push([I / (2 * PI * b), 0]); }
+      function fxz(u, v) { if (Math.hypot(Math.abs(u) - a, v) < b) return null; return pathField(pts, Is, [u, 0, v], kf, false); }
+      function fxy(u, v) { if (Math.abs(Math.hypot(u, v) - a) < b) return null; return pathField(pts, Is, [u, v, 0], kf, false); }
+      return {
+        model: 'Uniform current around the loop (valid while C < 0.1 λ), field summed from short current elements with the exact near and far terms',
+        note: N > 1 ? 'The ' + N + ' turns are treated as coincident, so the field is N times that of one turn.' : '',
+        info: [['Loop current |I|', fmt(I * 1e3, 3), 'mA'], ['Magnetic moment N I πa²', (N * I * PI * a * a).toExponential(3), 'A·m²']],
+        planes: [
+          { name: 'Side view, x-z plane through the loop axis', ul: 'x', vl: 'z', ext: [-half, half, -half, half], q: ['E', 'H'], res: 140,
+            E: function (u, v) { var r = fxz(u, v); return r && [r.E[0], r.E[2], r.E[1]]; }, H: function (u, v) { var r = fxz(u, v); return r && [r.H[0], r.H[2], r.H[1]]; },
+            outline: [{ pts: [[-a, 0]], dot: 3.5, fill: '#b45309' }, { pts: [[a, 0]], dot: 3.5, fill: '#b45309' }] },
+          { name: 'Top view, loop plane (x-y)', ul: 'x', vl: 'y', ext: [-half, half, -half, half], q: ['E', 'H', 'J'], res: 140,
+            E: function (u, v) { var r = fxy(u, v); return r && r.E; }, H: function (u, v) { var r = fxy(u, v); return r && r.H; },
+            Jwire: [{ pts: ring, I: Jw, width: 2 * b }], outline: [{ pts: ring, stroke: 'rgba(180,83,9,.9)', width: 1 }] }
+        ]
+      };
+    };
     out.diagramTitle = 'Geometry (not to scale)';
     return out;
   }
 });
+
+/* Field monitor for a centre-fed dipole or a monopole over a ground plane: exact fields of the
+   sinusoidal current (closed form), with the feed current set by the accepted power. */
+function dipoleFields(fG, l, a, mono) {
+  var p = portAt(fG), kf = 2 * PI * fG * 1e9 / C0, lam = C0 / (fG * 1e9), hl = l / 2;
+  var I0 = Math.sqrt(2 * p.Pacc / Math.max(p.Z[0], 1e-9)), Im = I0 / Math.sin(kf * hl);
+  var span = hl + 0.3 * lam, wire = [], Jv = [], n = 120, z0 = mono ? 0 : -hl;
+  for (var i = 0; i <= n; i++) { var z = z0 + (hl - z0) * i / n; wire.push([0, z]); Jv.push([Im * Math.sin(kf * (hl - Math.abs(z))) / (2 * PI * a), 0]); }
+  function ep(u, v) { var rho = Math.abs(u); if (rho < a) return null; return [dipoleNearField([Im, 0], hl, kf, rho, v), u >= 0 ? 1 : -1]; }
+  function hp(u, v) { var rho = Math.hypot(u, v); if (rho < a) return null; return [dipoleNearField([Im, 0], hl, kf, rho, mono ? 1e-9 : 0), u / rho, v / rho]; }
+  var ol = [{ pts: [[0, z0], [0, hl]], stroke: 'rgba(15,23,42,.85)', width: 2 }];
+  if (mono) ol.push({ pts: [[-span, 0], [span, 0]], stroke: '#475569', width: 4 });
+  return {
+    model: 'Closed-form fields of the sinusoidal current I(z) = Iₘ sin[k(l/2 − |z|)]' + (mono ? ' with its image in the ground plane' : '') + '; this is the same current the impedance uses',
+    note: 'Very close to the wire the field follows the 1/ρ singularity, so the auto scale uses the 99th percentile. ' + (mono ? 'The ground plane is perfect and infinite.' : ''),
+    info: [['Feed current |I(0)|', fmt(I0 * 1e3, 2), 'mA'], ['Current maximum |Iₘ|', fmt(Math.abs(Im) * 1e3, 2), 'mA'], ['Wire length / λ', fmt((mono ? hl : l) / lam, 4), '']],
+    planes: [
+      { name: 'E-plane (x-z, through the wire)', ul: 'x', vl: 'z', ext: [-span, span, mono ? 0 : -span, span], q: ['E', 'H', 'J'], res: 170,
+        E: function (u, v) { var r = ep(u, v); return r && [cscale(r[0].Erho, r[1]), r[0].Ez, [0, 0]]; },
+        H: function (u, v) { var r = ep(u, v); return r && [[0, 0], [0, 0], cscale(r[0].Hphi, r[1])]; },
+        Jwire: [{ pts: wire, I: Jv, width: 2 * a }], outline: ol },
+      { name: 'H-plane (x-y, ' + (mono ? 'just above the ground' : 'through the feed') + ')', ul: 'x', vl: 'y', ext: [-span, span, -span, span], q: ['E', 'H'], res: 170,
+        E: function (u, v) { var r = hp(u, v); return r && [cscale(r[0].Erho, r[1]), cscale(r[0].Erho, r[2]), r[0].Ez]; },
+        H: function (u, v) { var r = hp(u, v); return r && [cscale(r[0].Hphi, -r[2]), cscale(r[0].Hphi, r[1]), [0, 0]]; },
+        outline: [{ pts: [[0, 0]], dot: 3.5, fill: '#b45309' }] }
+    ]
+  };
+}

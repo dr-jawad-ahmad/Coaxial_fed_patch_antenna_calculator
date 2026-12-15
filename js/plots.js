@@ -48,12 +48,8 @@ function updatePlots(R) {
     }
     computeS11();
   }
-  if (R.pattern) {
-    var u = R.pattern.peak !== undefined ? (R.pattern.unit || 'dBi') : 'dB';
-    document.getElementById('p3d-sub').textContent = (R.pattern.peak !== undefined ? 'Gain in ' + u + ', peak ' + R.pattern.peak.toFixed(2) + ' ' + u + ', 40 dB range' : 'Relative dB') + '. Drag to rotate.';
-    document.getElementById('pcut-sub').textContent = R.pattern.peak !== undefined ? 'Gain in ' + u + ' (outer ring = peak ' + R.pattern.peak.toFixed(2) + ' ' + u + ')' : 'Relative dB';
-    preparePattern(); draw3D(); drawCuts();
-  }
+  monitorUpdate(R);
+  if (R.pattern) { preparePattern(); draw3D(); drawCuts(); updatePatternText(); }
 }
 
 /* ── S11 ── */
@@ -161,19 +157,19 @@ function drawS11(hoverX) {
 
 /* ── Pattern sampling, shared by 3D and cuts ── */
 function preparePattern() {
-  var p = PL.R.pattern, nT = p.res ? p.res[0] : 36, nP = p.res ? p.res[1] : 72, tMax = p.hemi ? PI / 2 : PI, grid = [], mx = 0;
+  var p = PL.mon.f ? patternFor(PL.mon.f) : PL.R.pattern, nT = p.res ? p.res[0] : 36, nP = p.res ? p.res[1] : 72, tMax = p.hemi ? PI / 2 : PI, grid = [], mx = 0;
   for (var i = 0; i <= nT; i++) {
     var th = tMax * i / nT, row = [];
     for (var j = 0; j <= nP; j++) { var v = p.P(th, 2 * PI * j / nP); row.push(v); if (v > mx) mx = v; }
     grid.push(row);
   }
   if (p.Pmax && p.Pmax > mx) mx = p.Pmax;
-  PL.pat = { grid: grid, nT: nT, nP: nP, tMax: tMax, max: mx };
+  PL.pat = { grid: grid, nT: nT, nP: nP, tMax: tMax, max: mx, spec: p };
 }
 function relDB(v) { return Math.max(PL.FLOOR, 10 * Math.log10(Math.max(v / PL.pat.max, 1e-12))); }
 
 function draw3D() {
-  var cv = document.getElementById('c3d'), S = setupCanvas(cv), ctx = S.ctx, P = PL.pat, pat = PL.R.pattern;
+  var cv = document.getElementById('c3d'), S = setupCanvas(cv), ctx = S.ctx, P = PL.pat, pat = PL.pat.spec;
   if (!P) return;
   var pts = [];
   for (var i = 0; i <= P.nT; i++) {
@@ -256,13 +252,13 @@ function draw3D() {
   var rsz;
   window.addEventListener('resize', function () {
     clearTimeout(rsz);
-    rsz = setTimeout(function () { if (!PL.R) return; if (PL.R.s11) { drawS11(); drawImpedance(); } if (PL.R.pattern) { draw3D(); drawCuts(); } }, 120);
+    rsz = setTimeout(function () { if (!PL.R) return; if (PL.R.s11) { drawS11(); drawImpedance(); } if (PL.R.pattern && PL.pat) { draw3D(); drawCuts(); } }, 120);
   });
 })();
 
 /* ── 2D polar cuts ── */
 function cutValue(cut, tDeg) {
-  var p = PL.R.pattern;
+  var p = PL.pat.spec;
   if (cut.theta !== undefined) return relDB(p.P(cut.theta, tDeg * PI / 180));
   var phi = cut.phi, th = Math.abs(tDeg) * PI / 180, ph = tDeg < 0 ? phi + PI : phi;
   if (p.hemi && th > PI / 2) return PL.FLOOR;
@@ -278,14 +274,14 @@ function cutHPBW(cut) {
   return (r - l) * 0.25;
 }
 function drawPolar(id, cut, color) {
-  var cv = document.getElementById(id), S = setupCanvas(cv), ctx = S.ctx, hemi = PL.R.pattern.hemi && cut.theta === undefined, FL = PL.FLOOR;
+  var cv = document.getElementById(id), S = setupCanvas(cv), ctx = S.ctx, hemi = PL.pat.spec.hemi && cut.theta === undefined, FL = PL.FLOOR;
   var cx = S.w / 2, cy = S.h / 2 + 4, R = Math.min(S.w, S.h) / 2 - 30;
   var rad = function (db) { return R * (Math.max(db, FL) - FL) / -FL; };
   if (hemi) { ctx.fillStyle = 'rgba(148,163,184,.12)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, PI); ctx.fill(); }
   ctx.lineWidth = 1; ctx.font = '11px ' + FONT;
   for (var d = 0; d >= FL; d -= 10) {
     ctx.beginPath(); ctx.arc(cx, cy, rad(d), 0, 2 * PI); ctx.strokeStyle = d === 0 ? '#94a3b8' : '#e2e8f0'; ctx.stroke();
-    if (d > FL) { var pk = PL.R.pattern.peak || 0; ctx.fillStyle = '#64748b'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText((pk + d).toFixed(d === 0 ? 1 : 0), cx + 3, cy - rad(d) - 1); }
+    if (d > FL) { var pk = PL.pat.spec.peak || 0; ctx.fillStyle = '#64748b'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText((pk + d).toFixed(d === 0 ? 1 : 0), cx + 3, cy - rad(d) - 1); }
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '12px ' + FONT;
   for (var a = -180; a < 180; a += 30) {
@@ -308,12 +304,12 @@ function drawPolar(id, cut, color) {
   ctx.closePath(); ctx.fill(); ctx.stroke();
 }
 function drawCuts() {
-  var cuts = PL.R.pattern.cuts, cols = ['rgb(37,99,235)', 'rgb(13,148,136)'], txt = [];
+  var cuts = PL.pat.spec.cuts, cols = ['rgb(37,99,235)', 'rgb(13,148,136)'], txt = [];
   cuts.forEach(function (c, i) {
     document.getElementById('cut' + i + '-t').textContent = c.name;
     drawPolar('cut' + i, c, cols[i]);
-    var bw = cutHPBW(c), hemiCut = PL.R.pattern.hemi && c.theta === undefined;
+    var bw = cutHPBW(c), hemiCut = PL.pat.spec.hemi && c.theta === undefined;
     txt.push(c.short + ' ' + (hemiCut && bw >= 179 ? 'about 180° (no 3 dB drop above the ground)' : isFinite(bw) ? bw.toFixed(1) + '°' : 'none (never 3 dB down)'));
   });
-  document.getElementById('pat-note').textContent = 'Half-power beamwidth: ' + txt.join(', ') + '. ' + (PL.R.pattern.note || '');
+  document.getElementById('pat-note').textContent = 'Half-power beamwidth: ' + txt.join(', ') + '. ' + (PL.pat.spec.note || '');
 }

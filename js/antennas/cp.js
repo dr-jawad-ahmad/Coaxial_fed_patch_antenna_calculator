@@ -102,7 +102,7 @@ registerAntenna({
     out.pattern = {
       P: function (th, ph) { return rectPatchPower(th, ph, Wy, LeffX, h, k0) + rectPatchPower(th, ph - PI / 2, Wx, LeffY, h, k0); },
       hemi: true, cuts: [{ name: 'Cut φ = 0°', short: 'φ = 0°', phi: 0 }, { name: 'Cut φ = 90°', short: 'φ = 90°', phi: PI / 2 }],
-      decor: patchDecor(Wx, Wy), peak: dB10(sq.gain), unit: 'dBic', label: 'Peak gain ≈ ' + fmt(dB10(sq.gain), 2) + ' dBic (total power, both modes)',
+      decor: patchDecor(Wx, Wy), peak: dB10(sq.gain), dir: sq.D0, unit: 'dBic', label: 'Peak gain ≈ ' + fmt(dB10(sq.gain), 2) + ' dBic (total power, both modes)',
       note: 'Total power of the two orthogonal modes, which add in quadrature.'
     };
     // diagram
@@ -124,6 +124,51 @@ registerAntenna({
     o.push(svgText(x0 + px + 6, 82, (near ? 'y side ' : 'L = ') + fmt(Wy * mm, 2) + ' mm', { size: 9, anchor: 'middle', rot: 90 }));
     o.push(svgText(26, 150, '+x →, +y ↑, view from +z', { size: 8, fill: '#3f7a5c' }));
     out.diagram = svgWrap(240, 162, o.join(''), 'Top view of the CP patch');
+    /* Two-mode cavity field. Edge voltages of the x-directed (TM₁₀) and y-directed (TM₀₁) modes. */
+    var c0 = Math.cos(PI * y0 / sq.L);
+    function modeVolts(fG) {
+      var m = modes(fG), zin = cadd(m[0], m[1]), Pacc = portAt(fG).Pacc, I = Math.sqrt(2 * Pacc / Math.max(zin[0], 1e-9)), vx, vy;
+      if (near) { var zx = longer === 'x' ? m[0] : m[1], zy = longer === 'x' ? m[1] : m[0]; vx = cscale(zx, I / c0); vy = cscale(zy, I / c0); }
+      else { var vp = rh ? m[0] : m[1], vm = rh ? m[1] : m[0]; vx = cscale(cadd(vp, vm), I / c0); vy = cscale(csub(vp, vm), I / c0); }
+      return [vx, vy, I];
+    }
+    var LeffXp = LeffX, LeffYp = LeffY;
+    out.patternAt = function (fG) {
+      var kf = 2 * PI * fG * 1e9 / C0, mv = modeVolts(fG), wx = cabs2(mv[0]), wy = cabs2(mv[1]);
+      return { P: function (th, ph) { return wx * rectPatchPower(th, ph, Wy, LeffXp, h, kf) + wy * rectPatchPower(th, ph - PI / 2, Wx, LeffYp, h, kf); } };
+    };
+    out.fields = function (fG) {
+      var mv = modeVolts(fG), w = 2 * PI * fG * 1e9, mg = 0.18 * Math.max(Wx, Wy), cc2 = near ? 0 : cut;
+      function cut0(u, v) {
+        if (near) return false;
+        var xi = u + Wx / 2, yi = v + Wy / 2, L = sq.L;
+        return rh ? (xi + (L - yi) < cc2 || (L - xi) + yi < cc2) : ((L - xi) + (L - yi) < cc2 || xi + yi < cc2);
+      }
+      function cav(u, v) {
+        if (cut0(u, v)) return null;
+        var a1 = rectCavity(mv[0], Wx, Wy, h, w, u, v, 0, 0, false), a2 = rectCavity(mv[1], Wx, Wy, h, w, u, v, 0, 0, true);
+        if (!a1) return null;
+        return { E: [[0, 0], [0, 0], cadd(a1.E[2], a2.E[2])], H: [cadd(a1.H[0], a2.H[0]), cadd(a1.H[1], a2.H[1]), [0, 0]], J: [cadd(a1.J[0], a2.J[0]), cadd(a1.J[1], a2.J[1]), [0, 0]] };
+      }
+      var X1 = -Wx / 2, X2 = Wx / 2, Y1 = -Wy / 2, Y2 = Wy / 2, poly;
+      if (near) poly = [[X1, Y1], [X2, Y1], [X2, Y2], [X1, Y2]];
+      else poly = rh ? [[X1, Y1], [X2 - cut, Y1], [X2, Y1 + cut], [X2, Y2], [X1 + cut, Y2], [X1, Y2 - cut]]
+                     : [[X1 + cut, Y1], [X2, Y1], [X2, Y2 - cut], [X2 - cut, Y2], [X1, Y2], [X1, Y1 + cut]];
+      var fp = near ? [X1 + y0, Y1 + y0] : [X1 + y0, 0], ol = [{ pts: poly, closed: true }];
+      if (ok) ol.push({ pts: [fp], dot: 4.5 });
+      var r = Math.sqrt(cabs2(mv[1]) / Math.max(cabs2(mv[0]), 1e-30)), dph = (Math.atan2(mv[1][1], mv[1][0]) - Math.atan2(mv[0][1], mv[0][0])) * 180 / PI;
+      dph = ((dph + 540) % 360) - 180;
+      return {
+        model: 'Cavity model, two orthogonal modes (TM₁₀ along x and TM₀₁ along y) driven by one probe',
+        note: 'Use "At phase ωt" with Animate to watch the current rotate. Corner truncation is applied as a mask; its small shift of the mode shapes is not modelled.',
+        info: [['Mode ratio |V_y / V_x|', fmt(r, 3), ''], ['Phase of V_y relative to V_x', fmt(dph, 1), '°'], ['Axial ratio (two-mode model)', fmt(axialRatioDB(mv[0], mv[1]), 2), 'dB']],
+        planes: [{
+          name: 'Top view, patch plane', ul: 'x', vl: 'y', ext: [X1 - mg, X2 + mg, Y1 - mg, Y2 + mg], q: ['E', 'H', 'J'],
+          E: function (u, v) { var q = cav(u, v); return q && q.E; }, H: function (u, v) { var q = cav(u, v); return q && q.H; }, J: function (u, v) { var q = cav(u, v); return q && q.J; },
+          outline: ol
+        }]
+      };
+    };
     return out;
   }
 });

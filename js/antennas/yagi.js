@@ -93,7 +93,7 @@ registerAntenna({
         P: E, hemi: false, Pmax: D.Pmax, res: [72, 144],
         cuts: [{ name: 'E-plane (φ = 0°, x-z)', short: 'E-plane', phi: 0 }, { name: 'H-plane (θ = 90°, x-y)', short: 'H-plane', theta: PI / 2 }],
         decor: (function () { var mx = Math.max(Math.abs(xs[0]), xs[N - 1]) || 1, q = []; for (var j = 0; j < N; j++) { var x = 0.8 * xs[j] / mx, hz = 0.35 * lens[j] / lens[1]; q.push({ pts: [[x, 0, -hz], [x, 0, hz]], line: 2.5, stroke: j === 1 ? '#dc2626' : '#b45309', front: true }); } q.push({ pts: [[0.8 * xs[0] / mx, 0, 0], [0.8 * xs[N - 1] / mx, 0, 0]], line: 1.5, stroke: '#64748b', front: true }); return q; })(),
-        peak: dB10(D.D), label: 'Gain ' + fmt(dB10(D.D), 2) + ' dBi · beam along +x'
+        peak: dB10(D.D), dir: D.D, label: 'Gain ' + fmt(dB10(D.D), 2) + ' dBi · beam along +x'
       }
     };
     if (fb < 5) out.warnings.push('Low front-to-back ratio: check the reflector length and spacing.');
@@ -110,6 +110,61 @@ registerAntenna({
     if (nd) o.push(svgText(x0 + xs[N - 1] * s, 158, 'D' + nd, { size: 9, anchor: 'middle' }));
     o.push(svgText(232, 12, 'beam →', { size: 9, anchor: 'end', fill: '#1d4ed8' }));
     out.diagram = svgWrap(240, 162, o.join(''), 'Yagi-Uda layout');
+    function patt(Ic, kk) {
+      return function (th, ph) {
+        var u = kk * Math.sin(th) * Math.cos(ph), re = 0, im = 0;
+        for (var j = 0; j < N; j++) {
+          var e = dipoleField(th, lens[j], kk), c = Math.cos(u * xs[j]), s = Math.sin(u * xs[j]);
+          re += e * (Ic[j][0] * c - Ic[j][1] * s); im += e * (Ic[j][0] * s + Ic[j][1] * c);
+        }
+        return re * re + im * im;
+      };
+    }
+    out.patternAt = function (fG) { var kf = 2 * PI * fG * 1e9 / C0; return { P: patt(solveAt(kf).I, kf) }; };
+    out.fields = function (fG) {
+      var kf = 2 * PI * fG * 1e9 / C0, lamf = C0 / (fG * 1e9), sol = solveAt(kf), Pacc = portAt(fG).Pacc;
+      var sc = Math.sqrt(2 * Pacc / (cabs2(sol.I[1]) * Math.max(sol.Zin[0], 1e-9)));
+      var Ims = sol.I.map(function (c, j) { return cscale(c, sc / Math.sin(kf * lens[j] / 2)); });
+      var zmax = Math.max.apply(null, lens) / 2 + 0.25 * lamf, ext = [xs[0] - 0.35 * lamf, xs[N - 1] + 0.35 * lamf, -zmax, zmax];
+      function ep(u, v, which) {
+        var Ex = [0, 0], Ez = [0, 0], Hy = [0, 0];
+        for (var j = 0; j < N; j++) {
+          var dxj = u - xs[j], rho = Math.abs(dxj); if (rho < a && Math.abs(v) <= lens[j] / 2) return null;
+          var f = dipoleNearField(Ims[j], lens[j] / 2, kf, Math.max(rho, a), v), sg = dxj >= 0 ? 1 : -1;
+          Ex = cadd(Ex, cscale(f.Erho, sg)); Ez = cadd(Ez, f.Ez); Hy = cadd(Hy, cscale(f.Hphi, sg));
+        }
+        return which === 'E' ? [Ex, Ez, [0, 0]] : [[0, 0], [0, 0], Hy];
+      }
+      function hp(u, v, which) {
+        var Ex = [0, 0], Ey = [0, 0], Ez = [0, 0], Hx = [0, 0], Hy = [0, 0];
+        for (var j = 0; j < N; j++) {
+          var dxj = u - xs[j], rho = Math.hypot(dxj, v); if (rho < a) return null;
+          var f = dipoleNearField(Ims[j], lens[j] / 2, kf, rho, 0), c = dxj / rho, s = v / rho;
+          Ex = cadd(Ex, cscale(f.Erho, c)); Ey = cadd(Ey, cscale(f.Erho, s)); Ez = cadd(Ez, f.Ez);
+          Hx = cadd(Hx, cscale(f.Hphi, -s)); Hy = cadd(Hy, cscale(f.Hphi, c));
+        }
+        return which === 'E' ? [Ex, Ey, Ez] : [Hx, Hy, [0, 0]];
+      }
+      var wires = [], ol = [], dots = [];
+      for (var j = 0; j < N; j++) {
+        var pts = [], Jv = [], hl = lens[j] / 2;
+        for (var i = 0; i <= 60; i++) { var z = -hl + 2 * hl * i / 60; pts.push([xs[j], z]); Jv.push(cscale(Ims[j], Math.sin(kf * (hl - Math.abs(z))) / (2 * PI * a))); }
+        wires.push({ pts: pts, I: Jv, width: 2 * a });
+        ol.push({ pts: [[xs[j], -hl], [xs[j], hl]], stroke: j === 1 ? 'rgba(220,38,38,.9)' : 'rgba(15,23,42,.8)', width: 2 });
+        dots.push({ pts: [[xs[j], 0]], dot: 3, fill: j === 1 ? '#dc2626' : '#b45309' });
+      }
+      return {
+        model: 'Closed-form fields of the sinusoidal current on every element, with the element currents from the coupled [Z][I] = [V] solution at this frequency',
+        note: 'Close to the wires the field follows the 1/ρ singularity, so the auto scale uses the 99th percentile. The beam points along +x.',
+        info: [['Driven current |I|', fmt(Math.sqrt(cabs2(sol.I[1])) * sc * 1e3, 2), 'mA']],
+        planes: [
+          { name: 'E-plane (x-z, plane of the elements)', ul: 'x', vl: 'z', ext: ext, q: ['E', 'H', 'J'], res: 190,
+            E: function (u, v) { return ep(u, v, 'E'); }, H: function (u, v) { return ep(u, v, 'H'); }, Jwire: wires, outline: ol },
+          { name: 'H-plane (x-y, through the feed)', ul: 'x', vl: 'y', ext: [ext[0], ext[1], -zmax, zmax], q: ['E', 'H'], res: 190,
+            E: function (u, v) { return hp(u, v, 'E'); }, H: function (u, v) { return hp(u, v, 'H'); }, outline: dots }
+        ]
+      };
+    };
     out.diagramTitle = 'Layout — side view (to scale)';
     return out;
   }

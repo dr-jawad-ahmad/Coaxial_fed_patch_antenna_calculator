@@ -115,7 +115,7 @@ registerAntenna({
         P: P, hemi: false, Pmax: Dn.Pmax, res: [72, 144],
         cuts: [{ name: 'E-plane (φ = 90°)', short: 'E-plane', phi: PI / 2 }, { name: 'H-plane (φ = 0°)', short: 'H-plane', phi: 0 }],
         decor: [{ pts: [[-0.25 * d.a1 / Math.max(d.a1, d.b1), -0.25 * d.b1 / Math.max(d.a1, d.b1), 0], [0.25 * d.a1 / Math.max(d.a1, d.b1), -0.25 * d.b1 / Math.max(d.a1, d.b1), 0], [0.25 * d.a1 / Math.max(d.a1, d.b1), 0.25 * d.b1 / Math.max(d.a1, d.b1), 0], [-0.25 * d.a1 / Math.max(d.a1, d.b1), 0.25 * d.b1 / Math.max(d.a1, d.b1), 0]], fill: 'rgba(100,116,139,.6)', stroke: '#334155' }],
-        peak: dB10(Dc.Dp), label: 'D ≈ ' + fmt(dB10(Dc.Dp), 2) + ' dBi · beam along +z',
+        peak: dB10(Dc.Dp), dir: Dc.Dp, label: 'D ≈ ' + fmt(dB10(Dc.Dp), 2) + ' dBi · beam along +z',
         note: 'Aperture-field model; the back hemisphere is only approximate.'
       }
     };
@@ -132,6 +132,27 @@ registerAntenna({
     view(125, d.b1, b, 'E-plane (b → b₁)');
     o.push(svgText(40 + L * sx / 2, 168, 'pₑ = pₕ = ' + fmt(d.pe * mm, 1) + ' mm', { size: 9, anchor: 'middle' }));
     out.diagram = svgWrap(240, 174, o.join(''), 'Horn side views');
+    out.f0 = v.f;
+    out.patternAt = function (fG) { var kf = 2 * PI * fG * 1e9 / C0; return { P: function (th, ph) { return hornPower(th, ph, kf, d.a1, d.b1, rho1, rho2); } }; };
+    out.fields = function (fG) {
+      var kf = 2 * PI * fG * 1e9 / C0, E0 = Math.sqrt(4 * ETA0 / (d.a1 * d.b1)), A = d.a1 / 2, B = d.b1 / 2;
+      function ap(u, w) {
+        if (Math.abs(u) > A || Math.abs(w) > B) return null;
+        var ey = cscale(cexpj(-kf * (u * u / (2 * rho2) + w * w / (2 * rho1))), E0 * Math.cos(PI * u / d.a1)), hx = cscale(ey, -1 / ETA0);
+        return { E: [[0, 0], ey, [0, 0]], H: [hx, [0, 0], [0, 0]], J: [[0, 0], hx, [0, 0]] };
+      }
+      var fcG = fc / 1e9;
+      return {
+        model: 'Aperture field of the TE₁₀ mode with the quadratic phase of the flare (E_y = E₀ cos(πx/a₁) e^{−jk(x²/2ρ₂ + y²/2ρ₁)}, H_x = −E_y/η₀)',
+        note: 'The surface current shown is the equivalent electric current n̂ × H on the aperture, not the current on the horn walls. 1 W is assumed to reach the aperture (the horn is taken as matched).' + (fG < fcG ? ' <b>This frequency is below the waveguide cutoff (' + fmt(fcG, 3) + ' GHz): nothing propagates.</b>' : ''),
+        info: [['Aperture field E₀', fmt(E0, 1), 'V/m'], ['Max phase error, E-plane', fmt(kf * B * B / (2 * rho1) * 180 / PI, 1), '°'], ['Max phase error, H-plane', fmt(kf * A * A / (2 * rho2) * 180 / PI, 1), '°']],
+        planes: [{
+          name: 'Aperture plane (x-y)', ul: 'x', vl: 'y', ext: [-A * 1.12, A * 1.12, -B * 1.12 - 0.06 * A, B * 1.12 + 0.06 * A], q: ['E', 'H', 'J'], res: 170,
+          E: function (u, w) { var q = ap(u, w); return q && q.E; }, H: function (u, w) { var q = ap(u, w); return q && q.H; }, J: function (u, w) { var q = ap(u, w); return q && q.J; },
+          outline: [{ pts: [[-A, -B], [A, -B], [A, B], [-A, B]], closed: true }]
+        }]
+      };
+    };
     out.diagramTitle = 'Side views (to scale, mm)';
     return out;
   }

@@ -123,7 +123,7 @@ registerAntenna({
       pattern: {
         P: P, hemi: true, Pmax: D.Pmax, res: [90, 180],
         cuts: [{ name: 'Cut φ = ' + fmt(v.ph0 || 0, 0) + '° (steering plane)', short: 'steering plane', phi: ph0 }, (th0 > 0.01 ? { name: 'Cone θ = ' + fmt(v.th0, 0) + '° through the beam (vs φ)', short: 'cone through the beam', theta: th0 } : { name: 'Cut φ = ' + fmt((v.ph0 || 0) + 90, 0) + '°', short: 'orthogonal plane', phi: ph0 + PI / 2 })],
-        peak: dB10(G), label: 'Gain ≈ ' + fmt(dB10(G), 2) + ' dBi · D ' + fmt(dB10(D.D), 2) + ' dBi'
+        peak: dB10(G), dir: D.D, label: 'Gain ≈ ' + fmt(dB10(G), 2) + ' dBi · D ' + fmt(dB10(D.D), 2) + ' dBi'
       }
     };
     // diagram: element grid
@@ -136,6 +136,36 @@ registerAntenna({
     }
     o.push(svgText(120, oy - 8, Nx + ' × ' + Ny + ', dₓ = ' + v.dx + 'λ, d_y = ' + v.dy + 'λ', { size: 9, anchor: 'middle' }));
     out.diagram = svgWrap(240, 165, o.join(''), 'Array layout');
+    // steering phases are fixed at the design frequency, so the beam squints at other frequencies
+    out.patternAt = function (fG) {
+      var kf = 2 * PI * fG * 1e9 / C0, sq = k / kf;
+      return { P: function (th, ph) { var st = Math.sin(th); return rectPatchPower(th, ph, el.W, el.Leff, h, kf) * arrayFactor1D(wx, dx, kf, st * Math.cos(ph) - u0 * sq) * arrayFactor1D(wy, dy, kf, st * Math.sin(ph) - v0 * sq); } };
+    };
+    out.fields = function (fG) {
+      var f0e = el.frCheck / 1e9, p = portAt(fG), xq = el.Q * (fG / f0e - f0e / fG), w = 2 * PI * fG * 1e9, tot = 0, amp = [];
+      for (var mm2 = 0; mm2 < Nx; mm2++) { amp.push([]); for (var nn = 0; nn < Ny; nn++) {
+        var xm = (mm2 - (Nx - 1) / 2) * dx, yn = (nn - (Ny - 1) / 2) * dy, wgt = wx[mm2] * wy[nn];
+        amp[mm2].push(cscale(cexpj(-k * (xm * u0 + yn * v0)), wgt)); tot += wgt * wgt;
+      } }
+      var Vel = cscale(cexpj(-Math.atan(xq)), Math.sqrt(2 * p.Pacc * el.Rin / tot));
+      function cav(u, v) {
+        var im = Math.round(u / dx + (Nx - 1) / 2), jn = Math.round(v / dy + (Ny - 1) / 2);
+        if (im < 0 || jn < 0 || im >= Nx || jn >= Ny) return null;
+        return rectCavity(cmul(Vel, amp[im][jn]), el.L, el.W, h, w, u, v, (im - (Nx - 1) / 2) * dx, (jn - (Ny - 1) / 2) * dy, false);
+      }
+      var ol = [], AW = Nx * dx, AH = Ny * dy, mg = 0.04 * Math.max(AW, AH);
+      if (Nx * Ny <= 400) for (var a2 = 0; a2 < Nx; a2++) for (var b2 = 0; b2 < Ny; b2++) ol.push(patchOutline(el.L, el.W, (a2 - (Nx - 1) / 2) * dx, (b2 - (Ny - 1) / 2) * dy));
+      return {
+        model: 'Each element uses the TM₁₀ cavity field of the rectangular patch, scaled by its taper weight and steering phase',
+        note: 'Total available power 1 W, split between the elements in proportion to their weight squared. Mutual coupling and the feed network are not modelled.',
+        info: [['Edge voltage, strongest element', fmt(cabs(Vel), 3), 'V'], ['Elements', String(Nx * Ny), '']],
+        planes: [{
+          name: 'Top view, array plane', ul: 'x', vl: 'y', ext: [-AW / 2 - mg, AW / 2 + mg, -AH / 2 - mg, AH / 2 + mg], q: ['E', 'H', 'J'], res: Math.min(400, Math.max(160, 14 * Math.max(Nx, Ny))),
+          E: function (u, v) { var c = cav(u, v); return c && c.E; }, H: function (u, v) { var c = cav(u, v); return c && c.H; }, J: function (u, v) { var c = cav(u, v); return c && c.J; },
+          outline: ol
+        }]
+      };
+    };
     out.diagramTitle = 'Array layout — top view (to scale; shade = amplitude)';
     return out;
   }

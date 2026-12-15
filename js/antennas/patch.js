@@ -205,12 +205,36 @@ registerAntenna({
     out.s11 = { eff: r.eff, f0: f0, span: Math.max(0.04, Math.min(0.5, 5 * r.BWq)), Z: s11Z, Z0: Z0, note: 'Resonator model: total Q, resistance at the feed point' + (feed === 'coax' ? ' and probe reactance' : feed === 'edge' ? ' and the λ/4 transformer' : '') };
     out.pattern = {
       P: function (th, ph) { return rectPatchPower(th, ph, r.W, r.Leff, h, k0); }, hemi: true, cuts: PATCH_CUTS,
-      decor: patchDecor(r.L, r.W), peak: dB10(r.gain), label: 'Peak gain ' + fmt(dB10(r.gain), 2) + ' dBi · D₀ ' + fmt(dB10(r.D0), 2) + ' dBi',
+      decor: patchDecor(r.L, r.W), peak: dB10(r.gain), dir: r.D0, label: 'Peak gain ' + fmt(dB10(r.gain), 2) + ' dBi · D₀ ' + fmt(dB10(r.D0), 2) + ' dBi',
       note: 'Two-slot model over an infinite ground plane, so nothing radiates below it. A finite ground adds back radiation.'
     };
+    out.patternAt = function (fG) { var kf = 2 * PI * fG * 1e9 / C0; return { P: function (th, ph) { return rectPatchPower(th, ph, r.W, r.Leff, h, kf); } }; };
+    out.fields = function (fG) { return rectPatchFields(r, h, fG, f0, out.s11, feed, fd); };
     return out;
   }
 });
+
+/* Field monitor for a rectangular patch: TM₁₀ cavity mode, edge voltage set by the accepted power. */
+function patchOutline(L, W, cx, cy) { return { pts: [[cx - L / 2, cy - W / 2], [cx + L / 2, cy - W / 2], [cx + L / 2, cy + W / 2], [cx - L / 2, cy + W / 2]], closed: true }; }
+function rectPatchFields(r, h, fG, f0, s11, feed, fd) {
+  var p = portAt(fG), x = r.Q * (fG / f0 - f0 / fG), w = 2 * PI * fG * 1e9;
+  var V = cscale(cexpj(-Math.atan(x)), Math.sqrt(2 * p.Pacc * r.Rin));
+  var L = r.L, W = r.W, m = 0.18 * Math.max(L, W), ol = [patchOutline(L, W, 0, 0)];
+  if (feed === 'coax' && isFinite(fd.y0)) ol.push({ pts: [[-L / 2 + fd.y0, 0]], dot: 4.5 });
+  if (feed === 'inset' && isFinite(fd.y0)) { var nw = fd.W0 / 2 + fd.gap; ol.push({ pts: [[-L / 2 - m, -fd.W0 / 2], [-L / 2 + fd.y0, -fd.W0 / 2], [-L / 2 + fd.y0, fd.W0 / 2], [-L / 2 - m, fd.W0 / 2]], stroke: 'rgba(15,23,42,.6)' }, { pts: [[-L / 2, -nw], [-L / 2 + fd.y0, -nw], [-L / 2 + fd.y0, nw], [-L / 2, nw]], dash: [4, 3], stroke: 'rgba(15,23,42,.6)' }); }
+  if (feed === 'edge') ol.push({ pts: [[-L / 2 - m, -fd.Wt / 2], [-L / 2, -fd.Wt / 2], [-L / 2, fd.Wt / 2], [-L / 2 - m, fd.Wt / 2]], stroke: 'rgba(15,23,42,.6)' });
+  function cav(u, v) { return rectCavity(V, L, W, h, w, u, v, 0, 0, false); }
+  return {
+    model: 'Cavity model, dominant TM₁₀ mode (E_z under the patch, H tangential, J_s = n̂ × H on the patch)',
+    note: 'Fringing fields outside the patch edges and the feed discontinuity (probe, notch) are not modelled.',
+    info: [['Edge voltage |V₀|', fmt(cabs(V), 2), 'V'], ['Mode detuning Q(f/f₀ − f₀/f)', fmt(x, 3), '']],
+    planes: [{
+      name: 'Top view, patch plane (x along L, y along W)', ul: 'x', vl: 'y', ext: [-L / 2 - m, L / 2 + m, -W / 2 - m, W / 2 + m], q: ['E', 'H', 'J'],
+      E: function (u, v) { var c = cav(u, v); return c && c.E; }, H: function (u, v) { var c = cav(u, v); return c && c.H; }, J: function (u, v) { var c = cav(u, v); return c && c.J; },
+      outline: ol
+    }]
+  };
+}
 
 /* Top view of a rectangular patch with its feed (to scale). */
 function rectPatchSVG(r, feed, fd, er, extra) {
