@@ -16,6 +16,8 @@ A free, browser-based antenna design calculator. Plain HTML, CSS and JavaScript 
 
 Each page shows dimensions, impedance, S₁₁ over a frequency range you choose, a Smith chart, VSWR, Z(f) = R + jX, radiation and total efficiency, gain, a rotatable 3D pattern and two 2D cuts. The equations used are listed on every page.
 
+A **field monitor** shows the E-field, H-field and surface current at any frequency you pick, as a colour map with arrows, a peak or instantaneous (phase ωt, animated) view, and an editable dB or linear scale. The same frequency drives the 3D pattern and cuts, which can show gain, realized gain or directivity. The field models are analytical: cavity modes for the patches, the exact fields of the sinusoidal current for dipoles, monopoles and Yagi elements, short-element summation for the loop and helix, and the TE₁₀ aperture field for the horn. Fields are scaled to 1 W available at the port.
+
 Printed antennas have a substrate library (FR4, Rogers RT/duroid, RO3000, RO4000 and TMM, Taconic, Arlon, alumina, quartz) that fills in εᵣ, tan δ and a common thickness. Check the values against the current datasheet.
 
 ## Files
@@ -25,6 +27,8 @@ Printed antennas have a substrate library (FR4, Rogers RT/duroid, RO3000, RO4000
 - `js/math.js` – Bessel, Si/Ci, Fresnel, complex algebra, dipole self and mutual impedance
 - `js/plots.js` – S₁₁, 3D pattern and polar-cut plots
 - `js/analysis.js` – Smith chart, VSWR, impedance and efficiency plots
+- `js/fields.js` – near-field formulas (dipole closed form, short current elements, patch cavity mode)
+- `js/monitors.js` – field monitor and pattern-at-frequency
 - `js/app.js` – antenna-type selector, inputs and results
 - `js/antennas/*.js` – one file per antenna family
 

@@ -105,7 +105,7 @@ registerAntenna({
       pattern: {
         P: function (th, ph) { return circPatchPower(th, ph, k0 * c.ae); }, hemi: true, cuts: PATCH_CUTS,
         decor: [{ pts: (function () { var p = []; for (var i = 0; i < 24; i++) { var t = 2 * PI * i / 24; p.push([0.22 * Math.cos(t), 0.22 * Math.sin(t), 0]); } return p; })() }],
-        peak: dB10(c.gain), label: 'Peak gain ' + fmt(dB10(c.gain), 2) + ' dBi · D₀ ' + fmt(dB10(c.D0), 2) + ' dBi',
+        peak: dB10(c.gain), dir: c.D0, label: 'Peak gain ' + fmt(dB10(c.gain), 2) + ' dBi · D₀ ' + fmt(dB10(c.D0), 2) + ' dBi',
         note: 'Cavity-model far field over an infinite ground plane.'
       }
     };
@@ -122,6 +122,37 @@ registerAntenna({
       o.push(svgText(cx + (fx - cx) / 2, cy + 12, 'ρ₀ = ' + fmt(rho0 * mm, 2), { size: 8.5, anchor: 'middle', fill: '#92400e' }));
     }
     out.diagram = svgWrap(240, 162, o.join(''), 'Top view of the circular patch');
+    out.patternAt = function (fG) { var kae = 2 * PI * fG * 1e9 / C0 * c.ae; return { P: function (th, ph) { return circPatchPower(th, ph, kae); } }; };
+    out.fields = function (fG) { return circPatchFields(c, h, fG, f0, ok ? rho0 : NaN); };
     return out;
   }
 });
+
+/* Field monitor: TM₁₁ cavity mode E_z = (V/h) J₁(kρ)/J₁(1.8412) cosφ, k = 1.8412/aₑ. */
+function circPatchFields(c, h, fG, f0, rho0) {
+  var p = portAt(fG), x = c.Q * (fG / f0 - f0 / fG), w = 2 * PI * fG * 1e9, J1a = Jn(1, X11), kk = X11 / c.ae;
+  var V = cscale(cexpj(-Math.atan(x)), Math.sqrt(2 * p.Pacc * c.Rin)), a = c.a, m = 0.2 * a;
+  var cH = cjmul(cscale(V, -1 / (w * MU0 * h * J1a)));   // −j V / (ωμ₀ h J₁(χ))
+  function cav(u, v) {
+    var rho = Math.hypot(u, v); if (rho > a) return null;
+    var ph = Math.atan2(v, u), cp = Math.cos(ph), sp = Math.sin(ph), x1 = kk * rho, j1 = Jn(1, x1);
+    var ez = cscale(V, j1 / J1a * cp / h);
+    var hr = cscale(cH, rho > 1e-9 ? j1 * sp / rho : kk / 2 * sp);   // J₁(x)/ρ → k/2 at the centre
+    var hp = cscale(cH, kk * J1p(x1) * cp);
+    var Hx = cadd(cscale(hr, cp), cscale(hp, -sp)), Hy = cadd(cscale(hr, sp), cscale(hp, cp));
+    return { E: [[0, 0], [0, 0], ez], H: [Hx, Hy, [0, 0]], J: [Hy, cscale(Hx, -1), [0, 0]] };
+  }
+  var circ = []; for (var i = 0; i <= 96; i++) circ.push([a * Math.cos(2 * PI * i / 96), a * Math.sin(2 * PI * i / 96)]);
+  var ol = [{ pts: circ, closed: true }];
+  if (isFinite(rho0)) ol.push({ pts: [[rho0, 0]], dot: 4.5 });
+  return {
+    model: 'Cavity model, TM₁₁ mode (E_z under the patch, H tangential, J_s = n̂ × H on the patch)',
+    note: 'The mode shape uses the effective radius aₑ and is drawn over the physical radius a. Fringing fields beyond the edge are not modelled.',
+    info: [['Edge voltage |V₀| (φ = 0°)', fmt(cabs(V), 2), 'V'], ['Mode detuning Q(f/f₀ − f₀/f)', fmt(x, 3), '']],
+    planes: [{
+      name: 'Top view, patch plane', ul: 'x', vl: 'y', ext: [-a - m, a + m, -a - m, a + m], q: ['E', 'H', 'J'], res: 130,
+      E: function (u, v) { var q = cav(u, v); return q && q.E; }, H: function (u, v) { var q = cav(u, v); return q && q.H; }, J: function (u, v) { var q = cav(u, v); return q && q.J; },
+      outline: ol
+    }]
+  };
+}

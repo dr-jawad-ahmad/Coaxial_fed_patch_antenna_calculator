@@ -73,7 +73,7 @@ registerAntenna({
         P: function (th) { return Pp(th); }, hemi: false, Pmax: Dn.Pmax, res: [90, 72],
         cuts: [{ name: 'Elevation, φ = 0°', short: 'elevation', phi: 0 }, { name: 'Elevation, φ = 90°', short: 'φ = 90°', phi: PI / 2 }],
         decor: [{ pts: (function () { var q = [], tot = Math.min(N, 30); for (var i = 0; i <= tot * 24; i++) { var t = 2 * PI * i / 24; q.push([0.12 * Math.cos(t), 0.12 * Math.sin(t), -0.6 + 0.6 * i / (tot * 24)]); } return q; })(), line: 1.6, stroke: '#b45309', front: true }],
-        peak: dB10(Dk), unit: 'dBic', label: 'D ≈ ' + fmt(dB10(Dk), 2) + ' dBic (Kraus) · beam along +z'
+        peak: dB10(Dk), dir: Dk, unit: 'dBic', label: 'D ≈ ' + fmt(dB10(Dk), 2) + ' dBic (Kraus) · beam along +z'
       }
     };
     // diagram: side view of the coil
@@ -86,6 +86,38 @@ registerAntenna({
     o.push(svgText(25, 150, 'ground', { size: 8.5, anchor: 'middle', fill: '#64748b' }));
     o.push(svgText(215, 150, 'beam →', { size: 9, anchor: 'end', fill: '#1d4ed8' }));
     out.diagram = svgWrap(240, 160, o.join(''), 'Helix side view');
+    function pAt(fG) { var lf = C0 / (fG * 1e9); return (L0 / lf) / (S / lf + (2 * N + 1) / (2 * N)); }
+    out.patternAt = function (fG) {
+      var kf = 2 * PI * fG * 1e9 / C0, pf = pAt(fG);
+      return { P: function (th) { var psi = kf * (S * Math.cos(th) - L0 / pf), s2 = Math.sin(psi / 2), af = Math.abs(s2) < 1e-9 ? N : Math.sin(N * psi / 2) / s2, e = Math.sin(PI / (2 * N)) * Math.cos(th) * af; return e * e; } };
+    };
+    out.fields = function (fG) {
+      var kf = 2 * PI * fG * 1e9 / C0, lf = C0 / (fG * 1e9), pf = pAt(fG), Rf = 140 * C / lf, I0 = Math.sqrt(2 * portAt(fG).Pacc / Rf);
+      var per = Math.max(12, Math.min(24, Math.floor(720 / N))), ns = N * per, pts = [], Is = [], proj = [], Jv = [], aw = v.dw * 1e-3 / 2, rr = D / 2;
+      for (var i = 0; i <= ns; i++) {
+        var t = i / per, pt = [rr * Math.cos(2 * PI * t), rr * Math.sin(2 * PI * t), S * t];
+        pts.push(pt); proj.push([pt[0], pt[2]]);
+        var sArc = L0 * t, cur = cscale(cexpj(-kf * sArc / pf), I0);
+        Jv.push(cscale(cur, 1 / (2 * PI * aw)));
+        if (i < ns) Is.push(cscale(cexpj(-kf * L0 * (i + 0.5) / per / pf), I0));
+      }
+      var X = rr + 0.35 * lf, Z = N * S + 0.35 * lf;
+      function fxz(u, w) { return pathField(pts, Is, [u, 0, w], kf, true); }
+      function fxy(u, w) { return pathField(pts, Is, [u, w, N * S / 2], kf, true); }
+      return {
+        model: 'Kraus travelling-wave current on the helix (uniform amplitude, phase velocity p·c from the Hansen–Woodyard condition) over an infinite ground plane, field summed from short current elements',
+        note: 'The real current decays along the first turn and has a small reflected wave at the end, so treat this map as qualitative. The pattern plot uses the array model.',
+        info: [['Feed current |I₀|', fmt(I0 * 1e3, 2), 'mA'], ['Phase velocity p = v/c', fmt(pf, 4), ''], ['Rᵢₙ ≈ 140 C/λ', fmt(Rf, 1), 'Ω']],
+        planes: [
+          { name: 'Side view, x-z plane through the axis', ul: 'x', vl: 'z', ext: [-X, X, 0, Z], q: ['E', 'H', 'J'], res: 110,
+            E: function (u, w) { var r = fxz(u, w); return [r.E[0], r.E[2], r.E[1]]; }, H: function (u, w) { var r = fxz(u, w); return [r.H[0], r.H[2], r.H[1]]; },
+            Jwire: [{ pts: proj, I: Jv, width: 2 * aw }], outline: [{ pts: [[-X, 0], [X, 0]], stroke: '#475569', width: 4 }, { pts: proj, stroke: 'rgba(15,23,42,.5)', width: 1 }] },
+          { name: 'Cross-section x-y at mid height', ul: 'x', vl: 'y', ext: [-X, X, -X, X], q: ['E', 'H'], res: 110,
+            E: function (u, w) { return fxy(u, w).E; }, H: function (u, w) { return fxy(u, w).H; },
+            outline: [{ pts: (function () { var q = []; for (var j = 0; j <= 48; j++) q.push([rr * Math.cos(2 * PI * j / 48), rr * Math.sin(2 * PI * j / 48)]); return q; })(), stroke: 'rgba(15,23,42,.6)', dash: [4, 3] }] }
+        ]
+      };
+    };
     out.diagramTitle = 'Geometry — side view' + (N > 24 ? ' (first 24 turns)' : '');
     return out;
   }

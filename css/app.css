@@ -171,3 +171,19 @@
   .seg-sm { padding: 2px; gap: 2px; }
   .seg-sm label { font-size: .85rem; padding: .4rem .7rem; flex: none; }
   .field select optgroup { font-weight: 700; color: var(--text3); }
+
+  /* ─── Field monitor ─────────────────────────────────────── */
+  .pat-ctl { display: flex; gap: .8rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: .6rem; }
+  .pat-ctl .field { margin: 0; width: 150px; }
+  .mon-ctl { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; align-items: flex-end; margin-bottom: .9rem; }
+  .mon-ctl .field { margin: 0; }
+  .mon-ctl .inline { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
+  .mon-ctl #mon-f { width: 120px; }
+  .mon-ctl #mon-min, .mon-ctl #mon-max { width: 86px; }
+  .mon-ctl #mon-plane { min-width: 220px; }
+  .mon-ctl input[type=range] { width: 160px; padding: 0; border: none; box-shadow: none; }
+  .chk { display: inline-flex !important; gap: .35rem; align-items: center; font-size: .9rem; font-weight: 600; color: var(--text2); margin: 0 !important; }
+  .chk input { width: auto !important; }
+  .mon-info { margin-top: .9rem; }
+  .mv-sm { font-size: 1.1rem; }
+  .seg input:disabled + label { opacity: .4; cursor: not-allowed; }

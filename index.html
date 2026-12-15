@@ -93,6 +93,14 @@
           </div>
           <button class="btn" type="button" onclick="PL.view={az:-0.75,el:0.45}; draw3D()">Reset view</button>
         </div>
+        <div class="pat-ctl">
+          <div class="field" id="pat-f-wrap"><label for="pat-f">Frequency (GHz)</label><input type="number" id="pat-f" step="any" onchange="setMonF(this.value, 'pat')"></div>
+          <div class="seg seg-sm" id="pat-view" role="radiogroup" aria-label="Pattern quantity">
+            <input type="radio" name="pv" id="pv-gain" value="gain" checked onchange="setPatView(this.value)"><label for="pv-gain">Gain</label>
+            <input type="radio" name="pv" id="pv-real" value="real" onchange="setPatView(this.value)"><label for="pv-real">Realized gain</label>
+            <input type="radio" name="pv" id="pv-dir" value="dir" onchange="setPatView(this.value)"><label for="pv-dir">Directivity</label>
+          </div>
+        </div>
         <canvas id="c3d" class="plot" height="440" aria-label="3D radiation pattern"></canvas>
       </div>
       <div class="card">
@@ -109,6 +117,48 @@
         <p class="note" id="pat-note"></p>
       </div>
     </div>
+    <div class="card" id="card-mon">
+      <div class="plot-head">
+        <div>
+          <div class="card-title">Field monitor</div>
+          <div class="plot-sub" id="mon-sub"></div>
+        </div>
+      </div>
+      <div class="mon-ctl">
+        <div class="field"><label for="mon-f">Frequency (GHz)</label>
+          <div class="inline"><input type="number" id="mon-f" step="any" onchange="setMonF(this.value, 'mon')"><button class="btn" type="button" onclick="resetMonF()">Design f</button></div></div>
+        <div class="field"><label>Field</label>
+          <div class="seg seg-sm" role="radiogroup" aria-label="Field quantity">
+            <input type="radio" name="mq" id="mq-E" value="E" checked onchange="setMonQ(this.value)"><label for="mq-E">E-field</label>
+            <input type="radio" name="mq" id="mq-H" value="H" onchange="setMonQ(this.value)"><label for="mq-H">H-field</label>
+            <input type="radio" name="mq" id="mq-J" value="J" onchange="setMonQ(this.value)"><label for="mq-J">Surface current</label>
+          </div></div>
+        <div class="field"><label for="mon-plane">Plane</label><select id="mon-plane" onchange="setMonPlane(this.value)"></select></div>
+        <div class="field"><label>Show</label>
+          <div class="seg seg-sm" role="radiogroup" aria-label="Display">
+            <input type="radio" name="md" id="md-mag" value="mag" checked onchange="PL.mon.disp=this.value; drawMonitor()"><label for="md-mag">Peak magnitude</label>
+            <input type="radio" name="md" id="md-inst" value="inst" onchange="PL.mon.disp=this.value; drawMonitor()"><label for="md-inst">At phase ωt</label>
+          </div></div>
+        <div class="field"><label for="mon-ph">Phase ωt (deg)</label>
+          <div class="inline"><input type="range" id="mon-ph" min="0" max="360" step="1" value="0" oninput="PL.mon.phase=+this.value; drawMonitor()"><button class="btn" type="button" onclick="toggleMonPlay(this)">Animate</button></div></div>
+        <div class="field"><label>Scale</label>
+          <div class="inline">
+            <div class="seg seg-sm" role="radiogroup" aria-label="Scale">
+              <input type="radio" name="ms" id="ms-db" value="db" checked onchange="setMonScale(this.value)"><label for="ms-db">dB</label>
+              <input type="radio" name="ms" id="ms-lin" value="lin" onchange="setMonScale(this.value)"><label for="ms-lin">Linear</label>
+            </div>
+            <input type="number" id="mon-min" step="any" aria-label="Scale minimum" onchange="setMonRange()">
+            <input type="number" id="mon-max" step="any" aria-label="Scale maximum" onchange="setMonRange()">
+            <button class="btn" type="button" onclick="autoMonRange()">Auto</button>
+            <label class="chk"><input type="checkbox" checked onchange="PL.mon.arrows=this.checked; drawMonitor()"> Arrows</label>
+          </div></div>
+      </div>
+      <canvas id="cMon" class="plot" height="540" aria-label="Field map"></canvas>
+      <div class="readout" id="mon-read"></div>
+      <div class="mg mon-info" id="mon-info"></div>
+      <p class="note" id="mon-note"></p>
+    </div>
+
     <div class="card" id="card-results">
       <div class="card-title">Computed results</div>
       <div id="results"></div>
@@ -133,6 +183,8 @@
 <script src="js/math.js"></script>
 <script src="js/plots.js"></script>
 <script src="js/analysis.js"></script>
+<script src="js/fields.js"></script>
+<script src="js/monitors.js"></script>
 <script src="js/app.js"></script>
 <script src="js/antennas/patch.js"></script>
 <script src="js/antennas/circular.js"></script>
