@@ -102,7 +102,7 @@ registerAntenna({
     out.pattern = {
       P: function (th, ph) { return rectPatchPower(th, ph, Wy, LeffX, h, k0) + rectPatchPower(th, ph - PI / 2, Wx, LeffY, h, k0); },
       hemi: true, cuts: [{ name: 'Cut φ = 0°', short: 'φ = 0°', phi: 0 }, { name: 'Cut φ = 90°', short: 'φ = 90°', phi: PI / 2 }],
-      decor: patchDecor(Wx, Wy), label: 'Peak gain ≈ ' + fmt(dB10(sq.gain), 2) + ' dBic (total power, both modes)',
+      decor: patchDecor(Wx, Wy), peak: dB10(sq.gain), unit: 'dBic', label: 'Peak gain ≈ ' + fmt(dB10(sq.gain), 2) + ' dBic (total power, both modes)',
       note: 'Total power of the two orthogonal modes, which add in quadrature.'
     };
     // diagram

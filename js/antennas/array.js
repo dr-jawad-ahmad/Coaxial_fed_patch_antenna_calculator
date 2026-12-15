@@ -123,7 +123,7 @@ registerAntenna({
       pattern: {
         P: P, hemi: true, Pmax: D.Pmax, res: [90, 180],
         cuts: [{ name: 'Cut φ = ' + fmt(v.ph0 || 0, 0) + '° (steering plane)', short: 'steering plane', phi: ph0 }, (th0 > 0.01 ? { name: 'Cone θ = ' + fmt(v.th0, 0) + '° through the beam (vs φ)', short: 'cone through the beam', theta: th0 } : { name: 'Cut φ = ' + fmt((v.ph0 || 0) + 90, 0) + '°', short: 'orthogonal plane', phi: ph0 + PI / 2 })],
-        label: 'Gain ≈ ' + fmt(dB10(G), 2) + ' dBi · D ' + fmt(dB10(D.D), 2) + ' dBi'
+        peak: dB10(G), label: 'Gain ≈ ' + fmt(dB10(G), 2) + ' dBi · D ' + fmt(dB10(D.D), 2) + ' dBi'
       }
     };
     // diagram: element grid

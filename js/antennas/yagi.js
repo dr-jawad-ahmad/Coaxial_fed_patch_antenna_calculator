@@ -93,7 +93,7 @@ registerAntenna({
         P: E, hemi: false, Pmax: D.Pmax, res: [72, 144],
         cuts: [{ name: 'E-plane (φ = 0°, x-z)', short: 'E-plane', phi: 0 }, { name: 'H-plane (θ = 90°, x-y)', short: 'H-plane', theta: PI / 2 }],
         decor: (function () { var mx = Math.max(Math.abs(xs[0]), xs[N - 1]) || 1, q = []; for (var j = 0; j < N; j++) { var x = 0.8 * xs[j] / mx, hz = 0.35 * lens[j] / lens[1]; q.push({ pts: [[x, 0, -hz], [x, 0, hz]], line: 2.5, stroke: j === 1 ? '#dc2626' : '#b45309', front: true }); } q.push({ pts: [[0.8 * xs[0] / mx, 0, 0], [0.8 * xs[N - 1] / mx, 0, 0]], line: 1.5, stroke: '#64748b', front: true }); return q; })(),
-        label: 'Gain ' + fmt(dB10(D.D), 2) + ' dBi · beam along +x'
+        peak: dB10(D.D), label: 'Gain ' + fmt(dB10(D.D), 2) + ' dBi · beam along +x'
       }
     };
     if (fb < 5) out.warnings.push('Low front-to-back ratio: check the reflector length and spacing.');

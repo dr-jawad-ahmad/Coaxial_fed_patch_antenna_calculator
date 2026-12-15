@@ -144,7 +144,7 @@ function calc() {
   var dc = document.getElementById('diagram-card');
   dc.classList.toggle('hidden', !R.diagram);
   if (R.diagram) {
-    document.getElementById('diagram-title').textContent = R.diagramTitle || 'Geometry — top view (to scale)';
+    document.getElementById('diagram-title').textContent = 'Design layout — ' + (R.diagramTitle || 'top view (to scale)').replace(/^(Geometry|Layout|Array layout) — /, '');
     document.getElementById('diagram').innerHTML = R.diagram;
   }
   document.getElementById('eq-body').innerHTML = (R.eqs || []).map(function (e) {

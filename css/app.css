@@ -162,3 +162,7 @@
   .tbtn.on { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(37,99,235,.3); }
   .tbtn .approx { font-size: .72rem; font-weight: 700; margin-left: .3rem; opacity: .8; }
   .field small { display: block; color: var(--text3); font-size: .8rem; margin-top: .25rem; }
+
+  /* ─── Design drawing (large) ────────────────────────────── */
+  .design-card #diagram svg { max-height: 620px; margin: 0 auto; }
+  .design-card #diagram { padding: .4rem 0; }

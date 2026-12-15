@@ -105,7 +105,7 @@ registerAntenna({
       pattern: {
         P: function (th, ph) { return circPatchPower(th, ph, k0 * c.ae); }, hemi: true, cuts: PATCH_CUTS,
         decor: [{ pts: (function () { var p = []; for (var i = 0; i < 24; i++) { var t = 2 * PI * i / 24; p.push([0.22 * Math.cos(t), 0.22 * Math.sin(t), 0]); } return p; })() }],
-        label: 'Peak gain ' + fmt(dB10(c.gain), 2) + ' dBi · D₀ ' + fmt(dB10(c.D0), 2) + ' dBi',
+        peak: dB10(c.gain), label: 'Peak gain ' + fmt(dB10(c.gain), 2) + ' dBi · D₀ ' + fmt(dB10(c.D0), 2) + ' dBi',
         note: 'Cavity-model far field over an infinite ground plane.'
       }
     };
