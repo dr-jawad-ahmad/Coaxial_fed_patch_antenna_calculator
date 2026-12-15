@@ -35,6 +35,7 @@ function updatePlots(R) {
   PL.R = R;
   var s11Card = document.getElementById('card-s11'), patRow = document.getElementById('row-pattern');
   s11Card.classList.toggle('hidden', !R.s11);
+  document.getElementById('row-imp').classList.toggle('hidden', !R.s11);
   patRow.classList.toggle('hidden', !R.pattern);
   document.getElementById('plots-note').innerHTML = R.plotsNote || '';
   document.getElementById('plots-note').classList.toggle('hidden', !R.plotsNote);
@@ -59,16 +60,17 @@ function updatePlots(R) {
 function computeS11() {
   var s = PL.R.s11, fa = parseFloat(document.getElementById('fstart').value), fb = parseFloat(document.getElementById('fstop').value);
   if (!(fa > 0) || !(fb > fa)) { PL.s11 = { err: 'Enter a start frequency above 0 and a stop frequency above it.' }; drawS11(); return; }
-  var N = s.points || 601, F = [], D = [], A = [];
+  var N = s.points || 601, F = [], D = [], A = [], Zs = [], G = [], E = [];
   for (var i = 0; i < N; i++) {
     var f = fa + (fb - fa) * i / (N - 1), z = s.Z(f);
-    var nr = z[0] - s.Z0, dr = z[0] + s.Z0;
-    var g2 = (nr * nr + z[1] * z[1]) / (dr * dr + z[1] * z[1]);
-    F.push(f); D.push(Math.max(-60, 10 * Math.log10(g2)));
+    var g = cdiv([z[0] - s.Z0, z[1]], [z[0] + s.Z0, z[1]]), g2 = cabs2(g);
+    F.push(f); D.push(Math.max(-60, 10 * Math.log10(g2))); Zs.push(z); G.push(g);
+    E.push(s.eff === undefined ? NaN : (typeof s.eff === 'function' ? s.eff(f) : s.eff));
     if (s.ar) A.push(s.ar(f));
   }
-  PL.s11 = { F: F, D: D, A: s.ar ? A : null, fa: fa, fb: fb };
-  drawS11();
+  PL.s11 = { F: F, D: D, A: s.ar ? A : null, fa: fa, fb: fb, Z: Zs, G: G, E: E, Z0: s.Z0 };
+  PL.hk = undefined;
+  drawS11(); drawImpedance();
 }
 function drawS11(hoverX) {
   var cv = document.getElementById('cS11'), S = setupCanvas(cv), ctx = S.ctx, d = PL.s11, rd = document.getElementById('s11-read');
@@ -244,12 +246,17 @@ function draw3D() {
   });
   ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function () { drag = null; }); });
   var s = document.getElementById('cS11');
-  s.addEventListener('mousemove', function (e) { if (PL.s11 && !PL.s11.err) drawS11(e.clientX - this.getBoundingClientRect().left); });
-  s.addEventListener('mouseleave', function () { if (PL.s11) drawS11(); });
+  s.addEventListener('mousemove', function (e) {
+    if (!PL.s11 || PL.s11.err || !PL.s11geo) return;
+    var g = PL.s11geo, x = e.clientX - this.getBoundingClientRect().left;
+    PL.hk = x >= g.m.l && x <= g.m.l + g.W ? Math.round((x - g.m.l) / g.W * (PL.s11.F.length - 1)) : undefined;
+    drawS11(x); drawImpedance();
+  });
+  s.addEventListener('mouseleave', function () { if (PL.s11) { PL.hk = undefined; drawS11(); drawImpedance(); } });
   var rsz;
   window.addEventListener('resize', function () {
     clearTimeout(rsz);
-    rsz = setTimeout(function () { if (!PL.R) return; if (PL.R.s11) drawS11(); if (PL.R.pattern) { draw3D(); drawCuts(); } }, 120);
+    rsz = setTimeout(function () { if (!PL.R) return; if (PL.R.s11) { drawS11(); drawImpedance(); } if (PL.R.pattern) { draw3D(); drawCuts(); } }, 120);
   });
 })();
 

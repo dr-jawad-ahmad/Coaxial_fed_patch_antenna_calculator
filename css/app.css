@@ -166,3 +166,8 @@
   /* ─── Design drawing (large) ────────────────────────────── */
   .design-card #diagram svg { max-height: 620px; margin: 0 auto; }
   .design-card #diagram { padding: .4rem 0; }
+
+  /* ─── Small segmented switch in plot headers ────────────── */
+  .seg-sm { padding: 2px; gap: 2px; }
+  .seg-sm label { font-size: .85rem; padding: .4rem .7rem; flex: none; }
+  .field select optgroup { font-weight: 700; color: var(--text3); }

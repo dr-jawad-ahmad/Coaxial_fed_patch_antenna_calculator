@@ -202,7 +202,7 @@ registerAntenna({
     out.eqs = PATCH_EQS.concat(feed === 'coax' ? [['y₀', 'Rᵢₙ(y₀) = Rᵢₙ(0) · cos²(πy₀/L)', 'Probe position for a Z₀ match'], ['Xₚ', 'Xₚ = (η₀k₀h / 2π) · [ln(2 / (k r₀)) − 0.5772], k = k₀√εᵣ', 'Probe reactance, r₀ = d/2']]
       : feed === 'inset' ? [['y₀', 'Rᵢₙ(y₀) = Rᵢₙ(0) · cos²(πy₀/L)  (or cos⁴)', 'Inset depth for a Z₀ match'], ['W₀', 'Wheeler/Hammerstad microstrip synthesis', 'Feed-line width for Z₀'], ['g', 'g = c/√(2εᵣₑff) · 4.65×10⁻¹² / f[GHz]', 'Empirical notch gap (Matin & Sayeed)']]
       : [['Z_T', 'Z_T = √(Z₀ Rᵢₙ(0)), length λg/4', 'Quarter-wave transformer'], ['Zᵢₙ(f)', 'Zᵢₙ = Z_T (Z_L + jZ_T tanβl)/(Z_T + jZ_L tanβl), βl = (π/2)(f/f₀)', 'Transformer response used for S₁₁']]);
-    out.s11 = { f0: f0, span: Math.max(0.04, Math.min(0.5, 5 * r.BWq)), Z: s11Z, Z0: Z0, note: 'Resonator model: total Q, resistance at the feed point' + (feed === 'coax' ? ' and probe reactance' : feed === 'edge' ? ' and the λ/4 transformer' : '') };
+    out.s11 = { eff: r.eff, f0: f0, span: Math.max(0.04, Math.min(0.5, 5 * r.BWq)), Z: s11Z, Z0: Z0, note: 'Resonator model: total Q, resistance at the feed point' + (feed === 'coax' ? ' and probe reactance' : feed === 'edge' ? ' and the λ/4 transformer' : '') };
     out.pattern = {
       P: function (th, ph) { return rectPatchPower(th, ph, r.W, r.Leff, h, k0); }, hemi: true, cuts: PATCH_CUTS,
       decor: patchDecor(r.L, r.W), peak: dB10(r.gain), label: 'Peak gain ' + fmt(dB10(r.gain), 2) + ' dBi · D₀ ' + fmt(dB10(r.D0), 2) + ' dBi',

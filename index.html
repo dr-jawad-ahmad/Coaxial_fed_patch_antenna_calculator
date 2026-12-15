@@ -56,6 +56,34 @@
       <div class="readout" id="s11-read"></div>
     </div>
 
+    <div class="plot-row" id="row-imp">
+      <div class="card">
+        <div class="plot-head">
+          <div>
+            <div class="card-title">Smith chart</div>
+            <div class="plot-sub" id="smith-sub">Input reflection Γ over the S₁₁ range</div>
+          </div>
+        </div>
+        <canvas id="cSmith" class="plot" height="420" data-square="1" aria-label="Smith chart of the input impedance"></canvas>
+        <div class="readout" id="smith-read"></div>
+      </div>
+      <div class="card">
+        <div class="plot-head">
+          <div>
+            <div class="card-title" id="aux-title">VSWR</div>
+            <div class="plot-sub" id="aux-sub">Over the S₁₁ range</div>
+          </div>
+          <div class="seg seg-sm" role="radiogroup" aria-label="Quantity">
+            <input type="radio" name="aux" id="aux-vswr" value="vswr" checked onchange="PL.aux=this.value; drawAux()"><label for="aux-vswr">VSWR</label>
+            <input type="radio" name="aux" id="aux-z" value="z" onchange="PL.aux=this.value; drawAux()"><label for="aux-z">Z (R, X)</label>
+            <input type="radio" name="aux" id="aux-eff" value="eff" onchange="PL.aux=this.value; drawAux()"><label for="aux-eff">Efficiency</label>
+          </div>
+        </div>
+        <canvas id="cAux" class="plot" height="420" aria-label="VSWR, impedance or efficiency versus frequency"></canvas>
+        <div class="readout" id="aux-read"></div>
+      </div>
+    </div>
+
     <div class="plot-row" id="row-pattern">
       <div class="card">
         <div class="plot-head">
@@ -104,6 +132,7 @@
 
 <script src="js/math.js"></script>
 <script src="js/plots.js"></script>
+<script src="js/analysis.js"></script>
 <script src="js/app.js"></script>
 <script src="js/antennas/patch.js"></script>
 <script src="js/antennas/circular.js"></script>

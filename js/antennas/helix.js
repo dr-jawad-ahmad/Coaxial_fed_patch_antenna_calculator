@@ -68,7 +68,7 @@ registerAntenna({
         ['p', 'p = (L₀/λ) / [S/λ + (2N+1)/(2N)]', 'Relative phase velocity (Hansen–Woodyard)'],
         ['Pattern', 'E ∝ sin(π/2N) cosθ · sin(Nψ/2)/sin(ψ/2), ψ = k(S cosθ − L₀/p)', 'Array of N turns']
       ],
-      s11: { f0: v.f, span: 0.25, Z0: v.z0, Z: function (fG) { return [140 * C * fG * 1e9 / C0, 0]; }, note: 'Resistive model Rᵢₙ ≈ 140 C/λ; a matching section is normally used' },
+      s11: { eff: 1, effNote: 'lossless wire assumed', f0: v.f, span: 0.25, Z0: v.z0, Z: function (fG) { return [140 * C * fG * 1e9 / C0, 0]; }, note: 'Resistive model Rᵢₙ ≈ 140 C/λ; a matching section is normally used' },
       pattern: {
         P: function (th) { return Pp(th); }, hemi: false, Pmax: Dn.Pmax, res: [90, 72],
         cuts: [{ name: 'Elevation, φ = 0°', short: 'elevation', phi: 0 }, { name: 'Elevation, φ = 90°', short: 'φ = 90°', phi: PI / 2 }],

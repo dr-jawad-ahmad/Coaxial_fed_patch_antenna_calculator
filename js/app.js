@@ -4,15 +4,56 @@
 var ANT = { list: [], byId: {}, current: null, vals: {} };
 var GROUPS = ['Patch antennas', 'Arrays', 'Wire antennas', 'High gain', 'Wideband'];
 
-var SUBSTRATES = [
-  ['', '— custom —'],
-  ['4.4,1.6,0.0013', 'FR4 (εᵣ = 4.4, h = 1.6 mm)'],
-  ['2.2,1.575,0.0009', 'RT/duroid 5880 (εᵣ = 2.2)'],
-  ['3.55,1.524,0.0037', 'RO4350B (εᵣ = 3.55)'],
-  ['2.94,1.524,0.0012', 'RO3003 (εᵣ = 2.94)'],
-  ['10.2,0.635,0.0023', 'RT/duroid 6010 (εᵣ = 10.2)'],
-  ['9.8,0.635,0.0002', 'Alumina 96% (εᵣ = 9.8)']
+/* Substrate library: [name, εᵣ, tan δ, typical h (mm)]. εᵣ and tan δ are datasheet values near 10 GHz
+   (Rogers RO4003C and RO4350B use Rogers' recommended design Dk). Always check the current datasheet. */
+var SUBSTRATE_LIB = [
+  ['Generic', [
+    ['FR4 (standard epoxy glass)', 4.4, 0.02, 1.6],
+    ['Alumina 99.6 %', 9.9, 0.0001, 0.635],
+    ['Fused quartz', 3.78, 0.0001, 0.254]
+  ]],
+  ['Rogers RT/duroid', [
+    ['RT/duroid 5880', 2.20, 0.0009, 1.575],
+    ['RT/duroid 5870', 2.33, 0.0012, 0.787],
+    ['RT/duroid 6002', 2.94, 0.0012, 1.524],
+    ['RT/duroid 6006', 6.15, 0.0027, 1.27],
+    ['RT/duroid 6010.2LM', 10.2, 0.0023, 0.635]
+  ]],
+  ['Rogers RO3000 / RO4000', [
+    ['RO3003', 3.00, 0.0010, 0.762],
+    ['RO3035', 3.50, 0.0015, 0.762],
+    ['RO3006', 6.15, 0.0020, 0.64],
+    ['RO3010', 10.2, 0.0022, 0.64],
+    ['RO4003C (design Dk)', 3.55, 0.0027, 0.813],
+    ['RO4350B (design Dk)', 3.66, 0.0037, 0.762]
+  ]],
+  ['Rogers TMM', [
+    ['TMM3', 3.27, 0.0020, 1.524],
+    ['TMM4', 4.50, 0.0020, 1.524],
+    ['TMM6', 6.00, 0.0023, 1.524],
+    ['TMM10', 9.20, 0.0022, 1.27],
+    ['TMM10i', 9.80, 0.0020, 1.27]
+  ]],
+  ['Taconic (AGC)', [
+    ['TLY-5', 2.20, 0.0009, 1.575],
+    ['TLX-8', 2.55, 0.0019, 0.787],
+    ['TLC-30', 3.00, 0.0030, 0.787],
+    ['RF-35', 3.50, 0.0018, 0.762]
+  ]],
+  ['Arlon', [
+    ['DiClad 880', 2.17, 0.0009, 0.787],
+    ['AD255C', 2.55, 0.0014, 0.762],
+    ['AD1000', 10.2, 0.0023, 0.635]
+  ]]
 ];
+var STD_THICKNESS = [0.127, 0.254, 0.381, 0.4, 0.508, 0.635, 0.762, 0.787, 0.8, 0.813, 1.0, 1.016, 1.27, 1.524, 1.575, 1.6, 2.0, 3.048, 3.175];
+function substrateOptions() {
+  return '<option value="">— custom —</option>' + SUBSTRATE_LIB.map(function (g, gi) {
+    return '<optgroup label="' + g[0] + '">' + g[1].map(function (m, mi) {
+      return '<option value="' + gi + ',' + mi + '">' + m[0] + ' — εᵣ ' + m[1] + ', tan δ ' + m[2] + '</option>';
+    }).join('') + '</optgroup>';
+  }).join('');
+}
 /* Common substrate inputs, reused by the printed antennas. */
 function substrateInputs(er, h, tand) {
   return [
@@ -80,15 +121,16 @@ function buildInputs() {
         f.options.map(function (o) { return '<option value="' + o[0] + '"' + (v[f.id] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
     } else if (f.type === 'preset') {
       row += '<select id="in-preset" onchange="applyPreset(this.value)">' +
-        SUBSTRATES.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select>';
+        substrateOptions() + '</select><small>Sets εᵣ, tan δ and a common thickness. Edit any value afterwards.</small>';
     } else {
-      row += '<input type="number" id="in-' + f.id + '" value="' + v[f.id] + '" step="' + (f.step || 'any') + '"' +
+      row += '<input type="number" id="in-' + f.id + '" value="' + v[f.id] + '" step="' + (f.step || 'any') + '"' + (f.id === 'hh' ? ' list="std-h"' : '') +
         (f.min !== undefined ? ' min="' + f.min + '"' : '') + (f.max !== undefined ? ' max="' + f.max + '"' : '') +
         ' oninput="setVal(\'' + f.id + '\', this.value)">';
     }
     if (f.hint) row += '<small>' + f.hint + '</small>';
     html.push(row + '</div>');
   });
+  html.push('<datalist id="std-h">' + STD_THICKNESS.map(function (t) { return '<option value="' + t + '">'; }).join('') + '</datalist>');
   box.innerHTML = html.join('');
   refreshVisibility();
 }
@@ -106,8 +148,8 @@ function setVal(id, val, rebuild) {
 }
 function applyPreset(val) {
   if (!val) return;
-  var p = val.split(','), v = ANT.vals[ANT.current.id];
-  v.er = p[0]; v.hh = p[1]; v.tand = p[2];
+  var p = val.split(','), m = SUBSTRATE_LIB[+p[0]][1][+p[1]], v = ANT.vals[ANT.current.id];
+  v.er = String(m[1]); v.tand = String(m[2]); v.hh = String(m[3]);
   ['er', 'hh', 'tand'].forEach(function (k) { var el = document.getElementById('in-' + k); if (el) el.value = v[k]; });
   calc();
 }
@@ -147,7 +189,12 @@ function calc() {
     document.getElementById('diagram-title').textContent = 'Design layout — ' + (R.diagramTitle || 'top view (to scale)').replace(/^(Geometry|Layout|Array layout) — /, '');
     document.getElementById('diagram').innerHTML = R.diagram;
   }
-  document.getElementById('eq-body').innerHTML = (R.eqs || []).map(function (e) {
+  var eqs = (R.eqs || []).concat(R.s11 ? [
+    ['Γ, S₁₁', 'Γ = (Zᵢₙ − Z₀) / (Zᵢₙ + Z₀), S₁₁ = 20 log₁₀|Γ|', 'Reflection coefficient (Smith chart plots Γ)'],
+    ['VSWR', 'VSWR = (1 + |Γ|) / (1 − |Γ|)', 'Voltage standing-wave ratio'],
+    ['e_total', 'e_total = e_rad · (1 − |Γ|²)', 'Total efficiency: radiation efficiency times mismatch efficiency']
+  ] : []);
+  document.getElementById('eq-body').innerHTML = eqs.map(function (e) {
     return '<tr><td>' + e[0] + '</td><td>' + e[1] + '</td><td>' + e[2] + '</td></tr>';
   }).join('');
   updatePlots(R);
