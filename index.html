@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Coaxial-Fed Patch Antenna Calculator</title>
-<meta name="description" content="Rectangular microstrip patch antenna calculator based on Balanis Antenna Theory Ch. 14. Computes W, L, εᵣeff, ΔL, G₁, G₁₂, Rᵢₙ, feed position y₀, bandwidth, and directivity.">
+<title>Microstrip Patch Antenna Calculator</title>
+<meta name="description" content="Microstrip patch antenna calculator: rectangular or square patch, coaxial probe or inset microstrip-line feed. Computes W, L, εᵣeff, ΔL, G₁, G₁₂, Rᵢₙ, feed position, feed-line width, notch gap, Q, bandwidth, efficiency, directivity and gain.">
 <style>
   /* ─── Reset & Base ─────────────────────────────────────── */
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -235,6 +235,20 @@
   @media (max-width: 400px) {
     .mg { grid-template-columns: 1fr; }
   }
+
+  /* ─── Segmented switches ────────────────────────────────── */
+  .seg { display: flex; border: 1px solid var(--border2); border-radius: var(--radius-sm); overflow: hidden; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label {
+    flex: 1; text-align: center; margin: 0; padding: .42rem .3rem; cursor: pointer;
+    font-size: .8rem; font-family: var(--mono); color: var(--text2); background: var(--surface2);
+    transition: background .15s, color .15s;
+  }
+  .seg label + input + label { border-left: 1px solid var(--border2); }
+  .seg input:checked + label { background: var(--amber); color: #fff; font-weight: 700; }
+  .seg input:focus-visible + label { outline: 2px solid var(--amber); outline-offset: -2px; }
+  .hidden { display: none !important; }
+  .note { font-size: .74rem; color: var(--text2); line-height: 1.5; margin-top: .6rem; }
 </style>
 </head>
 <body>
@@ -243,12 +257,12 @@
   <!-- ── Header ──────────────────────────────────────────── -->
   <div class="masthead">
     <div class="masthead-top">
-      <h1>Coaxial-Fed Patch Antenna Calculator</h1>
-      <span class="ref">Balanis · Antenna Theory · Ch. 14</span>
+      <h1 id="title">Microstrip Patch Antenna Calculator</h1>
+      <span class="ref" id="mode-tag">Rectangular · Coaxial probe</span>
     </div>
     <p class="subtitle">
-      Rectangular microstrip patch · Two-slot transmission-line model ·
-      TM₁₀ resonant mode · Numerical integration for G₁ and G₁₂
+      Rectangular or square patch · Coaxial probe or inset microstrip-line feed ·
+      Transmission-line model · TM₁₀ mode · Numerical integration for G₁, G₁₂ and directivity
     </p>
   </div>
 
@@ -258,6 +272,22 @@
     <div>
       <div class="card">
         <div class="card-title">Design parameters</div>
+
+        <div class="field">
+          <label>Patch shape</label>
+          <div class="seg" role="radiogroup" aria-label="Patch shape">
+            <input type="radio" name="shape" id="shape-rect" value="rect" checked onchange="calc()"><label for="shape-rect">Rectangle</label>
+            <input type="radio" name="shape" id="shape-sq" value="square" onchange="calc()"><label for="shape-sq">Square</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Feed type</label>
+          <div class="seg" role="radiogroup" aria-label="Feed type">
+            <input type="radio" name="feed" id="feed-coax" value="coax" checked onchange="calc()"><label for="feed-coax">Coax probe</label>
+            <input type="radio" name="feed" id="feed-inset" value="inset" onchange="calc()"><label for="feed-inset">Inset line</label>
+          </div>
+        </div>
 
         <div class="field">
           <label>Substrate preset</label>
@@ -297,56 +327,21 @@
           <input type="number" id="z0" value="50" min="5" max="300" step="1" oninput="calc()">
         </div>
 
+        <div class="field" id="fld-probe">
+          <label>Probe (inner pin) diameter d (mm)</label>
+          <input type="number" id="dprobe" value="1.27" min="0.05" max="10" step="0.01" oninput="calc()">
+        </div>
+
         <div id="status-badge"></div>
       </div>
 
       <!-- ── Top-view patch diagram ───────────────────── -->
       <div class="diagram-wrap">
-        <div class="diagram-title">Patch geometry — top view</div>
-        <svg id="psvg" viewBox="0 0 220 130"
+        <div class="diagram-title">Patch geometry — top view (to scale)</div>
+        <svg id="psvg" viewBox="0 0 240 170"
              xmlns="http://www.w3.org/2000/svg"
              style="width:100%;height:auto;display:block"
-             role="img" aria-label="Top view of rectangular patch showing width W, length L, and feed point y₀">
-          <!-- Substrate -->
-          <rect x="10" y="14" width="200" height="102" rx="4"
-                fill="#edf3fc" stroke="#b3c9e8" stroke-width=".8"/>
-          <text x="110" y="122" text-anchor="middle"
-                font-size="7.5" fill="#6a8ab0" font-family="monospace">substrate (εᵣ)</text>
-          <!-- Patch -->
-          <rect id="p-rect" x="22" y="24" width="176" height="82" rx="2"
-                fill="#fff7e6" stroke="#c07800" stroke-width="1.2"/>
-          <!-- Radiating edge labels -->
-          <text x="22" y="118" font-size="7" fill="#1a5fa8" font-family="monospace">◀ rad.</text>
-          <text x="178" y="118" font-size="7" fill="#1a5fa8" font-family="monospace">rad. ▶</text>
-          <!-- W dimension arrow (left, vertical) -->
-          <line x1="6" y1="24" x2="6" y2="106" stroke="#999" stroke-width=".7"/>
-          <line x1="3" y1="24" x2="9" y2="24" stroke="#999" stroke-width=".7"/>
-          <line x1="3" y1="106" x2="9" y2="106" stroke="#999" stroke-width=".7"/>
-          <text x="6" y="69" text-anchor="middle" font-size="8"
-                fill="#555" font-family="monospace"
-                transform="rotate(-90,6,69)" id="p-W-lbl">W</text>
-          <!-- L dimension arrow (top, horizontal) -->
-          <line x1="22" y1="9" x2="198" y2="9" stroke="#999" stroke-width=".7"/>
-          <line x1="22" y1="6" x2="22" y2="12" stroke="#999" stroke-width=".7"/>
-          <line x1="198" y1="6" x2="198" y2="12" stroke="#999" stroke-width=".7"/>
-          <text x="110" y="7" text-anchor="middle" font-size="8"
-                fill="#555" font-family="monospace" id="p-L-lbl">L</text>
-          <!-- Feed probe line + dot -->
-          <line id="p-feed-v" x1="70" y1="24" x2="70" y2="106"
-                stroke="#c07800" stroke-width=".8" stroke-dasharray="3,2"/>
-          <circle id="p-feed-dot" cx="70" cy="65" r="4.5"
-                  fill="#c07800" stroke="#fff7e6" stroke-width="1.5"/>
-          <text id="p-feed-txt" x="70" y="20" text-anchor="middle"
-                font-size="7" fill="#c07800" font-family="monospace">⊕ probe</text>
-          <!-- y₀ arrow -->
-          <line id="p-y0-line" x1="22" y1="112" x2="66" y2="112"
-                stroke="#c07800" stroke-width=".8"/>
-          <polygon id="p-y0-arr"
-                   points="66,109 70,112 66,115"
-                   fill="#c07800"/>
-          <text id="p-y0-lbl" x="44" y="123" text-anchor="middle"
-                font-size="7.5" fill="#c07800" font-family="monospace">y₀</text>
-        </svg>
+             role="img" aria-label="Top view of the patch showing its dimensions and feed"></svg>
       </div>
     </div>
 
@@ -360,32 +355,42 @@
           <div class="m">
             <div class="ml">Width W</div>
             <div><span class="mv" id="oW">—</span> <span class="mu">mm</span></div>
-            <div class="meq">Eq. 14-37</div>
+            <div class="meq" id="eqW">W = c/(2fᵣ)·√(2/(εᵣ+1))</div>
           </div>
           <div class="m">
             <div class="ml">Length L</div>
             <div><span class="mv" id="oL">—</span> <span class="mu">mm</span></div>
-            <div class="meq">Eq. 14-39</div>
+            <div class="meq">L = c/(2fᵣ√εᵣₑff) − 2ΔL</div>
           </div>
           <div class="m">
             <div class="ml">Eff. permittivity εᵣₑff</div>
             <div><span class="mv" id="oEreff">—</span></div>
-            <div class="meq">Eq. 14-1</div>
+            <div class="meq">Hammerstad, at width W</div>
           </div>
           <div class="m">
             <div class="ml">Length extension ΔL</div>
             <div><span class="mv" id="oDL">—</span> <span class="mu">mm</span></div>
-            <div class="meq">Eq. 14-2</div>
+            <div class="meq">fringing, each edge</div>
           </div>
           <div class="m">
-            <div class="ml">W / λ₀</div>
-            <div><span class="mv" id="oWl">—</span></div>
-            <div class="meq">width ratio</div>
+            <div class="ml">Effective length Lₑff</div>
+            <div><span class="mv" id="oLeff">—</span> <span class="mu">mm</span></div>
+            <div class="meq">L + 2ΔL</div>
           </div>
           <div class="m">
-            <div class="ml">L / λ₀</div>
-            <div><span class="mv" id="oLl">—</span></div>
-            <div class="meq">length ratio</div>
+            <div class="ml">W / λ₀ &nbsp;·&nbsp; L / λ₀</div>
+            <div><span class="mv" id="oWl">—</span> <span class="mu">·</span> <span class="mv" id="oLl">—</span></div>
+            <div class="meq">electrical size</div>
+          </div>
+          <div class="m">
+            <div class="ml">Min. ground plane Lg × Wg</div>
+            <div><span class="mv" id="oGnd">—</span> <span class="mu">mm</span></div>
+            <div class="meq">L + 6h, W + 6h</div>
+          </div>
+          <div class="m">
+            <div class="ml">Resonant fᵣ (check)</div>
+            <div><span class="mv" id="oFr">—</span> <span class="mu">GHz</span></div>
+            <div class="meq">c / (2Lₑff√εᵣₑff)</div>
           </div>
         </div>
 
@@ -394,161 +399,182 @@
           <div class="m">
             <div class="ml">Rad. conductance G₁</div>
             <div><span class="mv" id="oG1">—</span> <span class="mu">mS</span></div>
-            <div class="meq">Eq. 14-44 (numerical)</div>
+            <div class="meq">single slot (numerical)</div>
           </div>
           <div class="m">
             <div class="ml">Mutual conductance G₁₂</div>
             <div><span class="mv" id="oG12">—</span> <span class="mu">mS</span></div>
-            <div class="meq">Eq. 14-47 (numerical)</div>
+            <div class="meq">slot coupling, J₀ (numerical)</div>
           </div>
           <div class="m">
-            <div class="ml">Edge resistance Rᵢₙ</div>
+            <div class="ml">Edge resistance Rᵢₙ(0)</div>
             <div><span class="mv" id="oRin">—</span> <span class="mu">Ω</span></div>
-            <div class="meq">Eq. 14-50</div>
+            <div class="meq">1 / [2(G₁ + G₁₂)]</div>
           </div>
           <div class="m">
-            <div class="ml">Rad. resistance Rᵣₐd</div>
+            <div class="ml">Edge resistance, no coupling</div>
             <div><span class="mv" id="oRrad">—</span> <span class="mu">Ω</span></div>
-            <div class="meq">= 1 / (2G₁)</div>
+            <div class="meq">1 / (2G₁)</div>
           </div>
+        </div>
+
+        <div class="sec-h" id="feed-h">Coaxial probe feed</div>
+        <div class="mg">
           <div class="m">
-            <div class="ml">Feed inset y₀ from edge</div>
+            <div class="ml" id="lY0">Probe position y₀ from edge</div>
             <div><span class="mv" id="oY0">—</span> <span class="mu">mm</span></div>
-            <div class="meq">Eq. 14-60</div>
+            <div class="meq">Rᵢₙ(0)·cos²(πy₀/L) = Z₀</div>
           </div>
           <div class="m">
-            <div class="ml">y₀ from centre (L/2−y₀)</div>
+            <div class="ml">y₀ from centre (L/2 − y₀)</div>
             <div><span class="mv" id="oY0c">—</span> <span class="mu">mm</span></div>
-            <div class="meq">inset depth</div>
+            <div class="meq">on the centre line x = W/2</div>
+          </div>
+          <!-- coax only -->
+          <div class="m coax-only">
+            <div class="ml">Probe reactance Xₚ</div>
+            <div><span class="mv" id="oXp">—</span> <span class="mu">Ω</span></div>
+            <div class="meq">(η₀k₀h/2π)[ln(2/(kr₀)) − γ]</div>
+          </div>
+          <div class="m coax-only">
+            <div class="ml">Probe position as fraction</div>
+            <div><span class="mv" id="oY0f">—</span> <span class="mu">× L</span></div>
+            <div class="meq">y₀ / L</div>
+          </div>
+          <!-- inset only -->
+          <div class="m inset-only">
+            <div class="ml">Feed line width W₀</div>
+            <div><span class="mv" id="oW0">—</span> <span class="mu">mm</span></div>
+            <div class="meq">microstrip synthesis for Z₀</div>
+          </div>
+          <div class="m inset-only">
+            <div class="ml">Notch gap g (each side)</div>
+            <div><span class="mv" id="oGap">—</span> <span class="mu">mm</span></div>
+            <div class="meq">c/√(2εᵣₑff) · 4.65e-12 / f[GHz]</div>
+          </div>
+          <div class="m inset-only">
+            <div class="ml">Notch width W₀ + 2g</div>
+            <div><span class="mv" id="oNotch">—</span> <span class="mu">mm</span></div>
+            <div class="meq">cut width in the patch</div>
+          </div>
+          <div class="m inset-only">
+            <div class="ml">Feed line εₑff &nbsp;·&nbsp; λg/4</div>
+            <div><span class="mv" id="oEeLine">—</span> <span class="mu">·</span> <span class="mv" id="oLg4">—</span> <span class="mu">mm</span></div>
+            <div class="meq">line on same substrate</div>
+          </div>
+          <div class="m inset-only">
+            <div class="ml">Inset depth, cos⁴ model</div>
+            <div><span class="mv" id="oY0c4">—</span> <span class="mu">mm</span></div>
+            <div class="meq">Rᵢₙ(0)·cos⁴(πy₀/L) = Z₀</div>
           </div>
         </div>
 
         <div class="sec-h">Performance estimates</div>
         <div class="mg">
           <div class="m">
-            <div class="ml">Actual resonant fᵣ</div>
-            <div><span class="mv" id="oFr">—</span> <span class="mu">GHz</span></div>
-            <div class="meq">Eq. 14-3</div>
+            <div class="ml">Directivity D₀</div>
+            <div><span class="mv" id="oD0">—</span> <span class="mu">dBi</span></div>
+            <div class="meq">two-slot model (numerical)</div>
+          </div>
+          <div class="m">
+            <div class="ml">Gain G = eᵣ·D₀</div>
+            <div><span class="mv" id="oGain">—</span> <span class="mu">dBi</span></div>
+            <div class="meq">copper, includes tan δ</div>
+          </div>
+          <div class="m">
+            <div class="ml">Radiation efficiency eᵣ</div>
+            <div><span class="mv" id="oEff">—</span> <span class="mu">%</span></div>
+            <div class="meq">Q / Q_sp</div>
+          </div>
+          <div class="m">
+            <div class="ml">Total quality factor Q</div>
+            <div><span class="mv" id="oQ">—</span></div>
+            <div class="meq">1/Q = 1/Qᵣ + tan δ + 1/Q_c</div>
           </div>
           <div class="m">
             <div class="ml">Bandwidth (VSWR ≤ 2)</div>
-            <div><span class="mv" id="oBW">—</span> <span class="mu">%</span></div>
-            <div class="meq">Eq. 14-63</div>
+            <div><span class="mv" id="oBWq">—</span> <span class="mu">%</span></div>
+            <div class="meq">1 / (√2 · Q)</div>
           </div>
           <div class="m">
-            <div class="ml">Directivity D₀</div>
-            <div><span class="mv" id="oD0">—</span> <span class="mu">dBi</span></div>
-            <div class="meq">two-slot model</div>
+            <div class="ml">Bandwidth, quick estimate</div>
+            <div><span class="mv" id="oBW">—</span> <span class="mu">%</span></div>
+            <div class="meq">3.77(εᵣ−1)/εᵣ² · (W/L)(h/λ₀)</div>
           </div>
           <div class="m">
             <div class="ml">h / λ₀ ratio</div>
             <div><span class="mv" id="oHL">—</span></div>
-            <div class="meq">thickness check (≤0.1)</div>
+            <div class="meq">thickness check (≤ 0.1)</div>
+          </div>
+          <div class="m">
+            <div class="ml">Q_sp · Q_c · Q_d</div>
+            <div><span class="mv" id="oQparts" style="font-size:.85rem">—</span></div>
+            <div class="meq">space wave · conductor · dielectric</div>
           </div>
         </div>
 
         <div id="result-badge"></div>
+        <p class="note" id="mode-note"></p>
       </div>
     </div>
   </div>
 
   <!-- ── Equations reference table ─────────────────────── -->
   <div class="eq-ref">
-    <h2>Equations reference (Balanis, Antenna Theory: Analysis and Design, 3rd ed., Ch. 14)</h2>
+    <h2>Equations used</h2>
     <table class="eq-table">
       <thead>
-        <tr>
-          <th>Eq.</th>
-          <th>Expression</th>
-          <th>Description</th>
-        </tr>
+        <tr><th>Quantity</th><th>Expression</th><th>Description</th></tr>
       </thead>
       <tbody>
-        <tr>
-          <td>14-37</td>
-          <td>W = c / (2fᵣ) · √(2 / (εᵣ+1))</td>
-          <td>Optimal patch width for maximum radiation</td>
-        </tr>
-        <tr>
-          <td>14-1</td>
-          <td>εᵣₑff = (εᵣ+1)/2 + (εᵣ−1)/2 · (1+12h/W)^(−½)</td>
-          <td>Effective permittivity — Hammerstad formula</td>
-        </tr>
-        <tr>
-          <td>14-2</td>
-          <td>ΔL/h = 0.412 · (εᵣₑff+0.3)(W/h+0.264) / [(εᵣₑff−0.258)(W/h+0.8)]</td>
-          <td>Length extension due to fringing fields</td>
-        </tr>
-        <tr>
-          <td>14-38/39</td>
-          <td>L = c / (2fᵣ√εᵣₑff) − 2ΔL</td>
-          <td>Actual resonant patch length</td>
-        </tr>
-        <tr>
-          <td>14-3</td>
-          <td>fᵣ = c / [2(L+2ΔL)√εᵣₑff]</td>
-          <td>Actual resonant frequency (verification)</td>
-        </tr>
-        <tr>
-          <td>14-44</td>
-          <td>G₁ = (1/120π²) ∫₀^π [sin(k₀W cosθ/2) / cosθ]² sin³θ dθ</td>
-          <td>Single-slot radiation conductance (numerical)</td>
-        </tr>
-        <tr>
-          <td>14-47</td>
-          <td>G₁₂ = (1/120π²) ∫₀^π [sin(k₀W cosθ/2) / cosθ]² J₀(k₀L sinθ) sin³θ dθ</td>
-          <td>Mutual conductance between radiating slots (numerical, uses J₀)</td>
-        </tr>
-        <tr>
-          <td>14-50</td>
-          <td>Rᵢₙ = 1 / [2(G₁ + G₁₂)]</td>
-          <td>Input resistance at radiating edge — even TM₁₀ mode</td>
-        </tr>
-        <tr>
-          <td>14-60</td>
-          <td>Rᵢₙ(y₀) = Rᵢₙ · cos²(πy₀/L) → y₀ = L/π · arccos(√(Z₀/Rᵢₙ))</td>
-          <td>Coaxial feed inset position for Z₀ impedance match</td>
-        </tr>
-        <tr>
-          <td>14-63</td>
-          <td>BW ≈ 3.77 · (εᵣ−1)/εᵣ² · (W/L) · (h/λ₀)  [× 100%]</td>
-          <td>Fractional bandwidth (VSWR ≤ 2:1, thin substrate approx.)</td>
-        </tr>
-        <tr>
-          <td>—</td>
-          <td>D₀ = W² / (30π λ₀² G₁)</td>
-          <td>Broadside directivity from two-slot model</td>
-        </tr>
+        <tr><td>W (rectangle)</td><td>W = c / (2fᵣ) · √(2 / (εᵣ+1))</td><td>Width for efficient radiation</td></tr>
+        <tr><td>W = L (square)</td><td>L = c / (2fᵣ√εᵣₑff(L)) − 2ΔL(L), solved by iteration with W = L</td><td>Square patch: εᵣₑff and ΔL are evaluated at W = L, so the length is solved self-consistently</td></tr>
+        <tr><td>εᵣₑff</td><td>εᵣₑff = (εᵣ+1)/2 + (εᵣ−1)/2 · (1 + 12h/W)^(−½)</td><td>Effective permittivity (Hammerstad, W/h &gt; 1)</td></tr>
+        <tr><td>ΔL</td><td>ΔL = 0.412h · (εᵣₑff+0.3)(W/h+0.264) / [(εᵣₑff−0.258)(W/h+0.8)]</td><td>Length extension from fringing fields</td></tr>
+        <tr><td>L</td><td>L = c / (2fᵣ√εᵣₑff) − 2ΔL</td><td>Physical resonant length (TM₁₀)</td></tr>
+        <tr><td>G₁</td><td>G₁ = (1/120π²) ∫₀^π [sin(k₀W cosθ/2) / cosθ]² sin³θ dθ</td><td>Radiation conductance of one slot</td></tr>
+        <tr><td>G₁₂</td><td>G₁₂ = (1/120π²) ∫₀^π [sin(k₀W cosθ/2) / cosθ]² J₀(k₀L sinθ) sin³θ dθ</td><td>Mutual conductance between the two radiating slots</td></tr>
+        <tr><td>Rᵢₙ(0)</td><td>Rᵢₙ = 1 / [2(G₁ + G₁₂)]</td><td>Input resistance at the radiating edge</td></tr>
+        <tr><td>y₀</td><td>Rᵢₙ(y₀) = Rᵢₙ(0) · cos²(πy₀/L) → y₀ = (L/π) · arccos(√(Z₀/Rᵢₙ))</td><td>Probe position, or inset depth, for a Z₀ match</td></tr>
+        <tr><td>y₀ (cos⁴)</td><td>y₀ = (L/π) · arccos((Z₀/Rᵢₙ)^¼)</td><td>Alternative for inset line feeds, where the notch makes Rᵢₙ fall faster than cos² (Basilio et al.)</td></tr>
+        <tr><td>Xₚ</td><td>Xₚ = (η₀k₀h / 2π) · [ln(2 / (k r₀)) − 0.5772], k = k₀√εᵣ</td><td>Inductive reactance of the coaxial probe, r₀ = d/2</td></tr>
+        <tr><td>W₀</td><td>A = Z₀/60·√((εᵣ+1)/2) + (εᵣ−1)/(εᵣ+1)·(0.23 + 0.11/εᵣ); B = 377π / (2Z₀√εᵣ)<br>W₀/h = 8eᴬ/(e²ᴬ − 2) if &lt; 2, else (2/π)[B − 1 − ln(2B−1) + (εᵣ−1)/(2εᵣ)·(ln(B−1) + 0.39 − 0.61/εᵣ)]</td><td>Microstrip feed-line width for Z₀</td></tr>
+        <tr><td>g</td><td>g = c/√(2εᵣₑff) · 4.65×10⁻¹² / f[GHz]  (metres)</td><td>Empirical notch gap (Matin &amp; Sayeed); a starting value to tune</td></tr>
+        <tr><td>D₀</td><td>D₀ = (k₀W)² π / I₂, I₂ = ∫₀^π∫₀^π [sin(k₀W cosθ/2)/cosθ]² sin³θ cos²(k₀Lₑff sinθ sinφ / 2) dθ dφ</td><td>Broadside directivity of the two-slot array</td></tr>
+        <tr><td>Q_sp</td><td>Q_sp = (3/16) · εᵣ/(p c₁) · (L/W) · (λ₀/h)</td><td>Space-wave Q (Jackson); c₁ = 1 − 1/εᵣ + 0.4/εᵣ², p = series in k₀W and k₀L</td></tr>
+        <tr><td>Qᵣ</td><td>Qᵣ = Q_sp · e_hed, e_hed = 1 / [1 + (3/4)π k₀h (1/c₁)(1 − 1/εᵣ)³]</td><td>Radiation Q including surface-wave loss</td></tr>
+        <tr><td>Q_c, Q_d</td><td>Q_c = h√(πfμ₀σ), σ = 5.8×10⁷ S/m; Q_d = 1/tan δ</td><td>Conductor and dielectric Q</td></tr>
+        <tr><td>BW, eᵣ</td><td>BW = 1/(√2·Q); eᵣ = Q/Q_sp</td><td>Bandwidth for VSWR ≤ 2 and radiation efficiency</td></tr>
       </tbody>
     </table>
   </div>
 
   <!-- ── Footer ──────────────────────────────────────────── -->
   <div class="footer">
-    <span>Balanis, C. A. — <em>Antenna Theory: Analysis and Design</em>, 3rd ed., Wiley, 2005.</span>
-    <span>Numerical integration: Simpson's rule (N=2000). Bessel J₀: Abramowitz &amp; Stegun polynomial.</span>
+    <span>Transmission-line and cavity models of the rectangular microstrip patch.</span>
+    <span>Numerical integration: Simpson's rule. Bessel J₀: Abramowitz &amp; Stegun polynomial.</span>
   </div>
 
 </div><!-- /.page -->
 
-<!-- ──────────────────────────────────────────────────────────
-     JavaScript — All Balanis equations self-contained below
-     ──────────────────────────────────────────────────────── -->
 <script>
 "use strict";
 
-/* ── Numerical integration (Simpson's composite rule) ── */
+var C0   = 299792458;          // speed of light (m/s)
+var ETA0 = 376.730313668;      // free-space impedance (Ω)
+var MU0  = 4e-7 * Math.PI;     // permeability (H/m)
+var SIG_CU = 5.8e7;            // copper conductivity (S/m)
+var PI   = Math.PI;
+
+/* ── Simpson's composite rule ── */
 function simps(f, a, b, n) {
   if (n % 2 !== 0) n++;
-  var h = (b - a) / n;
-  var s = f(a) + f(b);
-  for (var i = 1; i < n; i++) {
-    s += (i % 2 === 0 ? 2 : 4) * f(a + i * h);
-  }
+  var h = (b - a) / n, s = f(a) + f(b);
+  for (var i = 1; i < n; i++) s += (i % 2 === 0 ? 2 : 4) * f(a + i * h);
   return (h / 3) * s;
 }
 
-/* ── Bessel function J₀ — Abramowitz & Stegun poly approx ── */
+/* ── Bessel J₀ (Abramowitz & Stegun rational approximation) ── */
 function J0(x) {
   var ax = Math.abs(x), y, z, xx, p1, q1;
   if (ax < 8.0) {
@@ -557,209 +583,295 @@ function J0(x) {
             (-11214424.18 + y * (77392.33017 + y * (-184.9052456)))))) /
            (57568490411.0 + y * (1029532985.0 + y * (9494680.718 + y *
             (59272.64853 + y * (267.8532712 + y)))));
-  } else {
-    z  = 8.0 / ax;
-    y  = z * z;
-    xx = ax - 0.785398164;
-    p1 = 1.0 + y * (-1.098628627e-3 + y * (2.734510407e-5 + y *
-         (-2.073370639e-6 + y * 2.093887211e-7)));
-    q1 = -1.562499995e-2 + y * (1.430488765e-4 + y * (-6.911147651e-6 + y *
-         (7.621095161e-7 + y * (-9.34945152e-8))));
-    return Math.sqrt(0.636619772 / ax) * (Math.cos(xx) * p1 - z * Math.sin(xx) * q1);
   }
+  z = 8.0 / ax; y = z * z; xx = ax - 0.785398164;
+  p1 = 1.0 + y * (-1.098628627e-3 + y * (2.734510407e-5 + y *
+       (-2.073370639e-6 + y * 2.093887211e-7)));
+  q1 = -1.562499995e-2 + y * (1.430488765e-4 + y * (-6.911147651e-6 + y *
+       (7.621095161e-7 + y * (-9.34945152e-8))));
+  return Math.sqrt(0.636619772 / ax) * (Math.cos(xx) * p1 - z * Math.sin(xx) * q1);
 }
 
-/* ── Format a number for display ── */
-function fmt(v, d) {
-  if (isNaN(v) || !isFinite(v)) return '—';
-  return v.toFixed(d);
-}
-function setEl(id, v, d) {
-  document.getElementById(id).textContent = fmt(v, d);
+/* [sin(k₀W cosθ/2)/cosθ]², with its limit at θ = π/2 */
+function slotPattern2(k0W, t) {
+  var ct = Math.cos(t);
+  if (Math.abs(ct) < 1e-9) return (k0W / 2) * (k0W / 2);
+  var v = Math.sin(k0W / 2 * ct) / ct;
+  return v * v;
 }
 
-/* ── Main calculation ── */
+function ereffOf(er, h, W) {
+  return (er + 1) / 2 + (er - 1) / 2 * Math.pow(1 + 12 * h / W, -0.5);
+}
+function dLOf(h, W, ereff) {
+  return 0.412 * h * (ereff + 0.3) * (W / h + 0.264) / ((ereff - 0.258) * (W / h + 0.8));
+}
+
+/* Microstrip width for impedance Z on substrate (er, h) */
+function microstripWidth(Z, er, h) {
+  var A = Z / 60 * Math.sqrt((er + 1) / 2) + (er - 1) / (er + 1) * (0.23 + 0.11 / er);
+  var B = 377 * PI / (2 * Z * Math.sqrt(er));
+  var wd = 8 * Math.exp(A) / (Math.exp(2 * A) - 2);
+  if (!(wd > 0 && wd < 2)) {
+    wd = (2 / PI) * (B - 1 - Math.log(2 * B - 1) +
+         (er - 1) / (2 * er) * (Math.log(B - 1) + 0.39 - 0.61 / er));
+  }
+  return wd * h;
+}
+
+/* ── Core model: returns every quantity in SI units ── */
+function compute(p) {
+  var f = p.fr * 1e9, h = p.h, er = p.er;
+  var lam = C0 / f, k0 = 2 * PI / lam;
+  var W, L, ereff, dL, iters = 0;
+
+  if (p.shape === 'square') {
+    // W = L, with εᵣₑff and ΔL evaluated at that same width: fixed-point iteration
+    L = C0 / (2 * f * Math.sqrt(er));
+    for (iters = 1; iters <= 200; iters++) {
+      ereff = ereffOf(er, h, L);
+      dL = dLOf(h, L, ereff);
+      var Ln = C0 / (2 * f * Math.sqrt(ereff)) - 2 * dL;
+      if (!(Ln > 0)) { L = Ln; break; }
+      var done = Math.abs(Ln - L) < 1e-12;
+      L = Ln;
+      if (done) break;
+    }
+    W = L;
+    if (L > 0) { ereff = ereffOf(er, h, W); dL = dLOf(h, W, ereff); }
+  } else {
+    W = (C0 / (2 * f)) * Math.sqrt(2 / (er + 1));
+    ereff = ereffOf(er, h, W);
+    dL = dLOf(h, W, ereff);
+    L = C0 / (2 * f * Math.sqrt(ereff)) - 2 * dL;
+  }
+  var r = { W: W, L: L, ereff: ereff, dL: dL, lam: lam, k0: k0, iters: iters };
+  if (!(L > 0)) { r.bad = true; return r; }
+
+  var Leff = L + 2 * dL;
+  r.Leff = Leff;
+  r.frCheck = C0 / (2 * Leff * Math.sqrt(ereff));
+  var k0W = k0 * W;
+
+  var I1 = simps(function (t) {
+    var s = Math.sin(t); return slotPattern2(k0W, t) * s * s * s;
+  }, 0, PI, 2000);
+  var I12 = simps(function (t) {
+    var s = Math.sin(t); return slotPattern2(k0W, t) * J0(k0 * L * s) * s * s * s;
+  }, 0, PI, 2000);
+  r.G1  = I1  / (120 * PI * PI);
+  r.G12 = I12 / (120 * PI * PI);
+  r.Rin  = 1 / (2 * (r.G1 + r.G12));
+  r.Rrad = 1 / (2 * r.G1);
+
+  // Feed position for Z₀
+  r.y0  = r.Rin >= p.Z0 ? (L / PI) * Math.acos(Math.sqrt(p.Z0 / r.Rin)) : NaN;
+  r.y04 = r.Rin >= p.Z0 ? (L / PI) * Math.acos(Math.pow(p.Z0 / r.Rin, 0.25)) : NaN;
+
+  // Coax probe reactance
+  var k = k0 * Math.sqrt(er), r0 = p.dprobe / 2;
+  r.Xp = (ETA0 * k0 * h / (2 * PI)) * (Math.log(2 / (k * r0)) - 0.5772156649);
+
+  // Inset microstrip feed line
+  r.W0 = microstripWidth(p.Z0, er, h);
+  r.eeLine = (er + 1) / 2 + (er - 1) / 2 / Math.sqrt(1 + 12 * h / r.W0);
+  r.lgQuarter = lam / Math.sqrt(r.eeLine) / 4;
+  r.gap = (C0 / Math.sqrt(2 * ereff)) * 4.65e-12 / p.fr;
+
+  // Two-slot directivity
+  var I2 = simps(function (ph) {
+    var sp = Math.sin(ph);
+    return simps(function (t) {
+      var s = Math.sin(t), c = Math.cos(k0 * Leff / 2 * s * sp);
+      return slotPattern2(k0W, t) * s * s * s * c * c;
+    }, 0, PI, 160);
+  }, 0, PI, 160);
+  r.D0 = k0W * k0W * PI / I2;
+
+  // Q factors (Jackson / cavity model)
+  var n2 = er, c1 = 1 - 1 / n2 + 0.4 / (n2 * n2);
+  var a2 = -0.16605, a4 = 0.00761, c2 = -0.0914153, k0L = k0 * L;
+  var pp = 1 + a2 / 10 * Math.pow(k0W, 2) + (a2 * a2 + 2 * a4) * (3 / 560) * Math.pow(k0W, 4) +
+           c2 / 5 * Math.pow(k0L, 2) + a2 * c2 / 70 * Math.pow(k0W, 2) * Math.pow(k0L, 2);
+  r.Qsp  = (3 / 16) * er / (pp * c1) * (L / W) * (lam / h);
+  r.ehed = 1 / (1 + 0.75 * PI * k0 * h / c1 * Math.pow(1 - 1 / n2, 3));
+  r.Qrad = r.Qsp * r.ehed;
+  r.Qc   = h * Math.sqrt(PI * f * MU0 * SIG_CU);
+  r.Qd   = p.tand > 0 ? 1 / p.tand : Infinity;
+  r.Q    = 1 / (1 / r.Qrad + p.tand + 1 / r.Qc);
+  r.BWq  = 1 / (Math.SQRT2 * r.Q);
+  r.eff  = r.Q / r.Qsp;
+  r.gain = r.D0 * r.eff;
+  r.BW   = 3.77 * (er - 1) / (er * er) * (W / L) * (h / lam);
+  r.hl   = h / lam;
+  return r;
+}
+
+/* ── Display helpers ── */
+function fmt(v, d) { return (typeof v !== 'number' || !isFinite(v)) ? '—' : v.toFixed(d); }
+function setEl(id, v, d) { document.getElementById(id).textContent = fmt(v, d); }
+function radio(name) { return document.querySelector('input[name="' + name + '"]:checked').value; }
+function dB(x) { return 10 * Math.log10(x); }
+
 function calc() {
-  var fr   = parseFloat(document.getElementById('fr').value);
-  var er   = parseFloat(document.getElementById('er').value);
-  var hm   = parseFloat(document.getElementById('hh').value);
-  var Z0   = parseFloat(document.getElementById('z0').value);
+  var p = {
+    shape: radio('shape'),
+    feed:  radio('feed'),
+    fr:   parseFloat(document.getElementById('fr').value),
+    er:   parseFloat(document.getElementById('er').value),
+    h:    parseFloat(document.getElementById('hh').value) * 1e-3,
+    tand: parseFloat(document.getElementById('tand').value) || 0,
+    Z0:   parseFloat(document.getElementById('z0').value),
+    dprobe: parseFloat(document.getElementById('dprobe').value) * 1e-3
+  };
+  var inset = p.feed === 'inset', square = p.shape === 'square';
 
-  if (!fr || !er || !hm || !Z0 || fr <= 0 || er <= 1.0 || hm <= 0) return;
+  // Mode-dependent labels
+  document.getElementById('mode-tag').textContent =
+    (square ? 'Square' : 'Rectangular') + ' · ' + (inset ? 'Inset microstrip feed' : 'Coaxial probe');
+  document.getElementById('feed-h').textContent = inset ? 'Inset microstrip-line feed' : 'Coaxial probe feed';
+  document.getElementById('lY0').textContent = inset ? 'Inset depth y₀ from edge' : 'Probe position y₀ from edge';
+  document.getElementById('eqW').textContent = square ? 'W = L (square)' : 'W = c/(2fᵣ)·√(2/(εᵣ+1))';
+  document.getElementById('fld-probe').classList.toggle('hidden', inset);
+  document.querySelectorAll('.coax-only').forEach(function (e) { e.classList.toggle('hidden', inset); });
+  document.querySelectorAll('.inset-only').forEach(function (e) { e.classList.toggle('hidden', !inset); });
 
-  var c  = 3e8;          // speed of light (m/s)
-  var pi = Math.PI;
-  var f  = fr * 1e9;     // Hz
-  var h  = hm * 1e-3;    // m
-
-  var lam = c / f;       // free-space wavelength (m)
-  var k0  = 2 * pi / lam;
-
-  /* Eq. 14-37 — Patch width */
-  var W = (c / (2 * f)) * Math.sqrt(2 / (er + 1));
-
-  /* Eq. 14-1 — Effective permittivity (Hammerstad) */
-  var ereff = (er + 1) / 2 + (er - 1) / 2 * Math.pow(1 + 12 * h / W, -0.5);
-
-  /* Eq. 14-2 — Length extension (Schneider / Hammerstad) */
-  var dL = 0.412 * h * (ereff + 0.3) * (W / h + 0.264) /
-           ((ereff - 0.258) * (W / h + 0.8));
-
-  /* Eq. 14-38 / 14-39 — Effective and actual patch length */
-  var Leff = c / (2 * f * Math.sqrt(ereff));
-  var L    = Leff - 2 * dL;
-
-  if (L <= 0) {
-    document.getElementById('status-badge').innerHTML =
-      '<div class="badge badge-err">L ≤ 0 — reduce h or increase εᵣ</div>';
-    document.getElementById('result-badge').innerHTML = '';
+  var sb = document.getElementById('status-badge'), rb = document.getElementById('result-badge');
+  sb.innerHTML = ''; rb.innerHTML = '';
+  if (!(p.fr > 0) || !(p.er > 1) || !(p.h > 0) || !(p.Z0 > 0) || (!inset && !(p.dprobe > 0))) {
+    sb.innerHTML = '<div class="badge badge-err">Enter positive values (εᵣ &gt; 1)</div>';
     return;
   }
 
-  /* Eq. 14-3 — Actual resonant frequency */
-  var fr_actual = c / (2 * (L + 2 * dL) * Math.sqrt(ereff)) / 1e9;
-
-  /* Eq. 14-44 — Single-slot radiation conductance (numerical integration)
-     G₁ = (1/120π²) ∫₀^π [sin(k₀W cosθ / 2) / cosθ]² sin³θ dθ          */
-  var G1 = (1 / (120 * pi * pi)) * simps(function(t) {
-    var ct  = Math.cos(t);
-    var st  = Math.sin(t);
-    var arg = k0 * W / 2 * ct;
-    var f2  = (Math.abs(ct) < 1e-9)
-              ? (k0 * W / 2) * (k0 * W / 2)   // L'Hôpital limit at θ=π/2
-              : Math.pow(Math.sin(arg) / ct, 2);
-    return f2 * st * st * st;
-  }, 1e-9, pi - 1e-9, 2000);
-
-  /* Eq. 14-47 — Mutual conductance (numerical integration with J₀)
-     G₁₂ = (1/120π²) ∫₀^π [sin(k₀W cosθ / 2) / cosθ]² J₀(k₀L sinθ) sin³θ dθ */
-  var G12 = (1 / (120 * pi * pi)) * simps(function(t) {
-    var ct  = Math.cos(t);
-    var st  = Math.sin(t);
-    var arg = k0 * W / 2 * ct;
-    var f2  = (Math.abs(ct) < 1e-9)
-              ? (k0 * W / 2) * (k0 * W / 2)
-              : Math.pow(Math.sin(arg) / ct, 2);
-    return f2 * J0(k0 * L * st) * st * st * st;
-  }, 1e-9, pi - 1e-9, 2000);
-
-  /* Eq. 14-50 — Edge input resistance (even TM₁₀ mode) */
-  var Rin  = 1 / (2 * (G1 + G12));
-  var Rrad = 1 / (2 * G1);
-
-  /* Eq. 14-60 — Coaxial feed inset y₀ for Z₀ match
-     Rᵢₙ(y₀) = Rᵢₙ · cos²(πy₀/L)  →  y₀ = (L/π) · arccos(√(Z₀/Rᵢₙ)) */
-  var y0 = NaN;
-  if (Rin >= Z0) {
-    y0 = (L / pi) * Math.acos(Math.sqrt(Z0 / Rin));
+  var r = compute(p);
+  if (r.bad) {
+    sb.innerHTML = '<div class="badge badge-err">L ≤ 0 — reduce h or increase εᵣ</div>';
+    return;
   }
 
-  /* Eq. 14-63 — Fractional bandwidth (VSWR ≤ 2:1, thin substrate approx.) */
-  var BW = 3.77 * (er - 1) / (er * er) * (W / L) * (h / lam) * 100;
+  var mm = 1e3;
+  setEl('oW', r.W * mm, 2);       setEl('oL', r.L * mm, 2);
+  setEl('oEreff', r.ereff, 4);    setEl('oDL', r.dL * mm, 4);
+  setEl('oLeff', r.Leff * mm, 2);
+  setEl('oWl', r.W / r.lam, 4);   setEl('oLl', r.L / r.lam, 4);
+  document.getElementById('oGnd').textContent =
+    fmt((r.L + 6 * p.h) * mm, 1) + ' × ' + fmt((r.W + 6 * p.h) * mm, 1);
+  setEl('oFr', r.frCheck / 1e9, 4);
+  setEl('oG1', r.G1 * 1e3, 4);    setEl('oG12', r.G12 * 1e3, 4);
+  setEl('oRin', r.Rin, 1);        setEl('oRrad', r.Rrad, 1);
 
-  /* Directivity — two-slot model (broadside)
-     D₀ = W² / (30π λ₀² G₁)                                               */
-  var D0lin = (W * W) / (30 * pi * lam * lam * G1);
-  var D0dB  = 10 * Math.log10(D0lin);
+  var ok = isFinite(r.y0);
+  document.getElementById('oY0').textContent  = ok ? fmt(r.y0 * mm, 2) : 'N/A';
+  document.getElementById('oY0c').textContent = ok ? fmt((r.L / 2 - r.y0) * mm, 2) : 'N/A';
+  document.getElementById('oY0f').textContent = ok ? fmt(r.y0 / r.L, 4) : 'N/A';
+  setEl('oXp', r.Xp, 1);
+  setEl('oW0', r.W0 * mm, 3);
+  setEl('oGap', r.gap * mm, 3);
+  setEl('oNotch', (r.W0 + 2 * r.gap) * mm, 3);
+  setEl('oEeLine', r.eeLine, 3);  setEl('oLg4', r.lgQuarter * mm, 2);
+  document.getElementById('oY0c4').textContent = isFinite(r.y04) ? fmt(r.y04 * mm, 2) : 'N/A';
 
-  var hl = h / lam;
+  setEl('oD0', dB(r.D0), 2);
+  setEl('oGain', dB(r.gain), 2);
+  setEl('oEff', r.eff * 100, 1);
+  setEl('oQ', r.Q, 1);
+  setEl('oBWq', r.BWq * 100, 2);
+  setEl('oBW', r.BW * 100, 2);
+  setEl('oHL', r.hl, 4);
+  document.getElementById('oQparts').textContent =
+    fmt(r.Qsp, 1) + ' · ' + fmt(r.Qc, 0) + ' · ' + (isFinite(r.Qd) ? fmt(r.Qd, 0) : '∞');
 
-  /* ── Update metric cards ── */
-  setEl('oW',     W * 1e3,   2);
-  setEl('oL',     L * 1e3,   2);
-  setEl('oEreff', ereff,     4);
-  setEl('oDL',    dL * 1e3,  4);
-  setEl('oWl',    W / lam,   4);
-  setEl('oLl',    L / lam,   4);
-  setEl('oG1',    G1  * 1e3, 4);
-  setEl('oG12',   G12 * 1e3, 4);
-  setEl('oRin',   Rin,       1);
-  setEl('oRrad',  Rrad,      1);
-  document.getElementById('oY0').textContent  = isNaN(y0) ? 'N/A' : fmt(y0 * 1e3, 2);
-  document.getElementById('oY0c').textContent = isNaN(y0) ? 'N/A' : fmt((L/2 - y0) * 1e3, 2);
-  setEl('oFr',    fr_actual, 4);
-  setEl('oBW',    BW,        2);
-  setEl('oD0',    D0dB,      2);
-  setEl('oHL',    hl,        4);
+  // Warnings
+  var warn = [];
+  if (r.hl > 0.1) warn.push('h/λ₀ = ' + r.hl.toFixed(3) + ' > 0.1 — thick substrate; model accuracy is reduced');
+  if (r.W / p.h < 1) warn.push('W/h < 1 — outside the range of the εᵣₑff formula');
+  if (inset && ok && r.W0 + 2 * r.gap >= r.W) warn.push('Notch is wider than the patch — use a thinner line or lower εᵣ');
+  sb.innerHTML = warn.map(function (w) { return '<div class="badge badge-warn">' + w + '</div>'; }).join('');
 
-  /* ── Status messages ── */
-  var sb = document.getElementById('status-badge');
-  var rb = document.getElementById('result-badge');
-  sb.innerHTML = '';
-
-  if (hl > 0.1) {
-    sb.innerHTML = '<div class="badge badge-warn">h/λ₀ = ' + hl.toFixed(3) +
-      ' > 0.1 — thick substrate; accuracy of transmission-line model is reduced</div>';
-  }
-
-  if (isNaN(y0)) {
-    rb.innerHTML = '<div class="badge badge-warn">Rᵢₙ (' + Rin.toFixed(0) +
-      ' Ω) < Z₀ (' + Z0 + ' Ω) — no real inset y₀ exists for this match</div>';
+  if (!ok) {
+    rb.innerHTML = '<div class="badge badge-warn">Rᵢₙ (' + r.Rin.toFixed(0) + ' Ω) &lt; Z₀ (' + p.Z0 +
+      ' Ω) — no feed position gives this match</div>';
+  } else if (inset) {
+    rb.innerHTML = '<div class="badge badge-ok">' + p.Z0 + ' Ω match: cut a notch ' + fmt(r.y0 * mm, 2) +
+      ' mm deep and ' + fmt((r.W0 + 2 * r.gap) * mm, 2) + ' mm wide; feed line ' + fmt(r.W0 * mm, 2) + ' mm wide</div>';
   } else {
-    rb.innerHTML = '<div class="badge badge-ok">' + Z0 + ' Ω match at y₀ = ' +
-      fmt(y0 * 1e3, 2) + ' mm from radiating edge (' +
-      fmt((L/2 - y0)*1e3, 2) + ' mm from centre)</div>';
+    rb.innerHTML = '<div class="badge badge-ok">' + p.Z0 + ' Ω match: probe at y₀ = ' + fmt(r.y0 * mm, 2) +
+      ' mm from the radiating edge, on the centre line (' + fmt((r.L / 2 - r.y0) * mm, 2) + ' mm from centre)</div>';
   }
 
-  /* ── Update SVG diagram ── */
-  updateSVG(W * 1e3, L * 1e3, isNaN(y0) ? null : y0 * 1e3);
+  var note = [];
+  if (square) note.push('Square patch: W = L, so the TM₀₁ mode resonates at the same frequency as TM₁₀. Keep the feed exactly on the centre line (x = W/2) so only TM₁₀ is excited and the antenna stays linearly polarized. Because W is smaller than the rectangular optimum, Rᵢₙ is higher and the bandwidth is narrower.');
+  if (inset) note.push('Inset feed: the notch itself shifts the resonance slightly down and changes Rᵢₙ. The cos² depth is the textbook value; the cos⁴ depth is often closer for notched patches. Start between them and tune in a simulator.');
+  else note.push('Coax probe: the probe adds a series inductive reactance Xₚ, which pushes the best match slightly below fᵣ. Thin substrates make it small.');
+  document.getElementById('mode-note').textContent = note.join(' ');
+
+  drawSVG(r, p);
 }
 
-/* ── Update top-view patch SVG ── */
-function updateSVG(Wmm, Lmm, y0mm) {
-  var pX = 22, pW = 176;  // SVG x-range for patch (L direction is horizontal)
-  var pCy = 24 + 82 / 2;  // vertical centre of patch
+/* ── Top-view drawing, to scale ── */
+function drawSVG(r, p) {
+  var Lmm = r.L * 1e3, Wmm = r.W * 1e3, inset = p.feed === 'inset';
+  var maxL = 150, maxW = 104;
+  var s = Math.min(maxL / Lmm, maxW / Wmm);
+  var pw = Lmm * s, ph = Wmm * s;
+  var x0 = 62 + (maxL - pw) / 2, y0 = 30 + (maxW - ph) / 2;
+  var cy = y0 + ph / 2;
+  var ok = isFinite(r.y0);
+  var dep = ok ? r.y0 * 1e3 * s : 0;
+  var o = [];
 
-  document.getElementById('p-W-lbl').textContent = 'W = ' + Wmm.toFixed(1) + ' mm';
-  document.getElementById('p-L-lbl').textContent = 'L = ' + Lmm.toFixed(1) + ' mm';
+  o.push('<rect x="4" y="18" width="232" height="128" rx="4" fill="#edf3fc" stroke="#b3c9e8" stroke-width=".8"/>');
+  o.push('<rect x="' + x0 + '" y="' + y0 + '" width="' + pw + '" height="' + ph + '" rx="1.5" fill="#fff7e6" stroke="#c07800" stroke-width="1.2"/>');
 
-  if (y0mm !== null && Lmm > 0) {
-    var frac = y0mm / Lmm;
-    var fx   = pX + frac * pW;
-
-    document.getElementById('p-feed-v').setAttribute('x1', fx);
-    document.getElementById('p-feed-v').setAttribute('x2', fx);
-    document.getElementById('p-feed-v').style.display = '';
-
-    document.getElementById('p-feed-dot').setAttribute('cx', fx);
-    document.getElementById('p-feed-dot').setAttribute('cy', pCy);
-    document.getElementById('p-feed-dot').style.display = '';
-
-    document.getElementById('p-feed-txt').setAttribute('x', fx);
-    document.getElementById('p-feed-txt').style.display = '';
-
-    document.getElementById('p-y0-line').setAttribute('x1', pX);
-    document.getElementById('p-y0-line').setAttribute('x2', Math.max(pX, fx - 5));
-    document.getElementById('p-y0-line').style.display = '';
-
-    document.getElementById('p-y0-arr').setAttribute('points',
-      (fx-4)+',109 '+(fx)+',112 '+(fx-4)+',115');
-    document.getElementById('p-y0-arr').style.display = '';
-
-    var lblX = (pX + fx) / 2;
-    document.getElementById('p-y0-lbl').setAttribute('x', lblX);
-    document.getElementById('p-y0-lbl').textContent = 'y\u2080 = ' + y0mm.toFixed(1) + ' mm';
-    document.getElementById('p-y0-lbl').style.display = '';
-  } else {
-    ['p-feed-v','p-feed-dot','p-feed-txt',
-     'p-y0-line','p-y0-arr','p-y0-lbl'].forEach(function(id) {
-      document.getElementById(id).style.display = 'none';
-    });
+  if (inset && ok) {
+    var lw = Math.max(r.W0 * 1e3 * s, 1.2), gw = r.gap * 1e3 * s;
+    var nw = lw + 2 * gw;
+    // notch (substrate showing through)
+    o.push('<rect x="' + (x0 - 0.8) + '" y="' + (cy - nw / 2) + '" width="' + (dep + 0.8) + '" height="' + nw + '" fill="#edf3fc" stroke="#c07800" stroke-width=".8"/>');
+    // feed line from board edge into the notch
+    o.push('<rect x="4" y="' + (cy - lw / 2) + '" width="' + (x0 - 4 + dep) + '" height="' + lw + '" fill="#fff7e6" stroke="#c07800" stroke-width=".8"/>');
+    o.push('<text x="8" y="' + (cy - lw / 2 - 3) + '" font-size="6.5" fill="#c07800" font-family="monospace">W₀ ' + (r.W0 * 1e3).toFixed(2) + '</text>');
+  } else if (ok) {
+    var fx = x0 + dep;
+    o.push('<line x1="' + fx + '" y1="' + y0 + '" x2="' + fx + '" y2="' + (y0 + ph) + '" stroke="#c07800" stroke-width=".7" stroke-dasharray="3,2"/>');
+    o.push('<circle cx="' + fx + '" cy="' + cy + '" r="3.5" fill="#c07800" stroke="#fff7e6" stroke-width="1.3"/>');
+    o.push('<text x="' + (fx + 5) + '" y="' + (cy - 5) + '" font-size="6.5" fill="#c07800" font-family="monospace">probe</text>');
   }
+
+  // L dimension (top)
+  o.push('<line x1="' + x0 + '" y1="12" x2="' + (x0 + pw) + '" y2="12" stroke="#999" stroke-width=".7"/>');
+  o.push('<line x1="' + x0 + '" y1="9" x2="' + x0 + '" y2="15" stroke="#999" stroke-width=".7"/>');
+  o.push('<line x1="' + (x0 + pw) + '" y1="9" x2="' + (x0 + pw) + '" y2="15" stroke="#999" stroke-width=".7"/>');
+  o.push('<text x="' + (x0 + pw / 2) + '" y="9" text-anchor="middle" font-size="8" fill="#555" font-family="monospace">L = ' + Lmm.toFixed(2) + ' mm</text>');
+  // W dimension (right)
+  var wx = x0 + pw + 8;
+  o.push('<line x1="' + wx + '" y1="' + y0 + '" x2="' + wx + '" y2="' + (y0 + ph) + '" stroke="#999" stroke-width=".7"/>');
+  o.push('<line x1="' + (wx - 3) + '" y1="' + y0 + '" x2="' + (wx + 3) + '" y2="' + y0 + '" stroke="#999" stroke-width=".7"/>');
+  o.push('<line x1="' + (wx - 3) + '" y1="' + (y0 + ph) + '" x2="' + (wx + 3) + '" y2="' + (y0 + ph) + '" stroke="#999" stroke-width=".7"/>');
+  o.push('<text x="' + (wx + 4) + '" y="' + cy + '" text-anchor="middle" font-size="8" fill="#555" font-family="monospace" transform="rotate(90,' + (wx + 4) + ',' + cy + ')">W = ' + Wmm.toFixed(2) + ' mm</text>');
+  // y₀ dimension (bottom)
+  if (ok) {
+    var by = y0 + ph + 8;
+    o.push('<line x1="' + x0 + '" y1="' + by + '" x2="' + (x0 + dep) + '" y2="' + by + '" stroke="#c07800" stroke-width=".8"/>');
+    o.push('<polygon points="' + (x0 + dep - 4) + ',' + (by - 2.5) + ' ' + (x0 + dep) + ',' + by + ' ' + (x0 + dep - 4) + ',' + (by + 2.5) + '" fill="#c07800"/>');
+    o.push('<text x="' + x0 + '" y="' + (by + 9) + '" font-size="7" fill="#c07800" font-family="monospace">y₀ = ' + (r.y0 * 1e3).toFixed(2) + ' mm</text>');
+  }
+  o.push('<text x="' + (x0 - 3) + '" y="' + (y0 + 7) + '" text-anchor="end" font-size="6" fill="#1a5fa8" font-family="monospace">rad.</text>');
+  o.push('<text x="' + (x0 + pw + 3) + '" y="' + (y0 + ph - 2) + '" font-size="6" fill="#1a5fa8" font-family="monospace">rad.</text>');
+  o.push('<text x="232" y="143" text-anchor="end" font-size="6.5" fill="#6a8ab0" font-family="monospace">substrate εᵣ = ' + p.er + '</text>');
+  document.getElementById('psvg').innerHTML = o.join('');
 }
 
-/* ── Apply substrate preset ── */
 function applyPreset() {
   var v = document.getElementById('preset').value;
   if (!v) return;
-  var p = v.split(',');
-  document.getElementById('er').value   = p[0];
-  document.getElementById('hh').value   = p[1];
-  document.getElementById('tand').value = p[2];
+  var q = v.split(',');
+  document.getElementById('er').value   = q[0];
+  document.getElementById('hh').value   = q[1];
+  document.getElementById('tand').value = q[2];
   calc();
 }
 
-/* ── Run on load ── */
 calc();
 </script>
 </body>
