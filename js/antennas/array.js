@@ -79,7 +79,7 @@ registerAntenna({
     if (el.W > dy && Ny > 1) warnings.push('The patch width (' + fmt(el.W * 1e3, 2) + ' mm) is larger than d_y (' + fmt(dy * 1e3, 2) + ' mm): the elements overlap. Increase d_y or use a higher εᵣ.');
     if (el.L > dx && Nx > 1) warnings.push('The patch length (' + fmt(el.L * 1e3, 2) + ' mm) is larger than dₓ: the elements overlap.');
     var betaX = -k * dx * u0 * 180 / PI, betaY = -k * dy * v0 * 180 / PI, mm = 1e3;
-    var s11 = { f0: el.frCheck / 1e9, span: Math.max(0.04, Math.min(0.5, 5 * el.BWq)), Z0: 50, Z: resonatorZ(50, el.Q, el.frCheck / 1e9), note: 'One isolated, matched element (mutual coupling and the feed network are not included)' };
+    var s11 = { eff: el.eff, f0: el.frCheck / 1e9, span: Math.max(0.04, Math.min(0.5, 5 * el.BWq)), Z0: 50, Z: resonatorZ(50, el.Q, el.frCheck / 1e9), note: 'One isolated, matched element (mutual coupling and the feed network are not included)' };
     var out = {
       tag: (Ny === 1 || Nx === 1 ? 'Linear' : 'Planar') + ' patch array · ' + Nx + ' × ' + Ny + (cheb ? ' · Chebyshev ' + v.sll + ' dB' : ' · uniform'),
       warnings: warnings,

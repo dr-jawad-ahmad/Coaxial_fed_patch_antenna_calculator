@@ -14,7 +14,9 @@ A free, browser-based antenna design calculator. Plain HTML, CSS and JavaScript 
 | High gain | Yagi-Uda, optimum-gain pyramidal horn | Coupled-element induced-EMF solver; Fresnel-integral aperture model |
 | Wideband (approximate) | UWB printed disc monopole, Vivaldi | Empirical design rules |
 
-Each page shows dimensions, impedance, S₁₁ over a frequency range you choose, gain, a rotatable 3D pattern and two 2D cuts. The equations used are listed on every page.
+Each page shows dimensions, impedance, S₁₁ over a frequency range you choose, a Smith chart, VSWR, Z(f) = R + jX, radiation and total efficiency, gain, a rotatable 3D pattern and two 2D cuts. The equations used are listed on every page.
+
+Printed antennas have a substrate library (FR4, Rogers RT/duroid, RO3000, RO4000 and TMM, Taconic, Arlon, alumina, quartz) that fills in εᵣ, tan δ and a common thickness. Check the values against the current datasheet.
 
 ## Files
 
@@ -22,6 +24,7 @@ Each page shows dimensions, impedance, S₁₁ over a frequency range you choose
 - `css/app.css` – styles
 - `js/math.js` – Bessel, Si/Ci, Fresnel, complex algebra, dipole self and mutual impedance
 - `js/plots.js` – S₁₁, 3D pattern and polar-cut plots
+- `js/analysis.js` – Smith chart, VSWR, impedance and efficiency plots
 - `js/app.js` – antenna-type selector, inputs and results
 - `js/antennas/*.js` – one file per antenna family
 

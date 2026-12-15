@@ -85,7 +85,7 @@ registerAntenna({
         ['dBd', 'G(dBd) = G(dBi) − 2.15', 'Gain over a half-wave dipole']
       ].concat(WIRE_EQS.slice(1, 4)),
       s11: {
-        f0: v.f, span: 0.12, Z0: v.z0, points: 121,
+        f0: v.f, span: 0.12, Z0: v.z0, points: 121, eff: 1, effNote: 'lossless elements assumed',
         Z: function (fG) { var s = solveAt(2 * PI * fG * 1e9 / C0); return s.Zin; },
         note: 'Driven-element impedance from the full coupled solution at each frequency'
       },

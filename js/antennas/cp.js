@@ -92,7 +92,7 @@ registerAntenna({
       ['AR', 'AR = √[(1+ρ²+√(1+ρ⁴+2ρ²cos2δ)) / (1+ρ²−√(1+ρ⁴+2ρ²cos2δ))], ρe^{jδ} = A₂/A₁', 'Axial ratio from the two mode amplitudes']
     ].concat(PATCH_EQS.slice(0, 5));
     out.s11 = {
-      f0: f0G, span: Math.max(0.04, Math.min(0.5, 5 * sq.BWq)), Z0: Z0,
+      eff: sq.eff, f0: f0G, span: Math.max(0.04, Math.min(0.5, 5 * sq.BWq)), Z0: Z0,
       Z: function (f) { var m = modes(f), z = cadd(m[0], m[1]); return [z[0], z[1] + Xp * f / f0G]; },
       ar: function (f) { var m = modes(f); return axialRatioDB(m[0], m[1]); },
       note: 'Two-mode resonator model; orange curve = axial ratio (right axis)'

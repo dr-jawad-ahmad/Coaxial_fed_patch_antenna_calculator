@@ -76,6 +76,7 @@ function wireAntenna(mono) {
         eqs: WIRE_EQS.concat(mono ? [['Monopole', 'Z_mono = Z_dipole(2h) / 2, D_mono = 2 D_dipole', 'Image theory over a perfect ground']] : []),
         s11: {
           f0: v.f, span: 0.3, Z0: v.z0, points: 301,
+          eff: function (fG) { var kk = 2 * PI * fG * 1e9 / C0, r = dipoleZin(l, a, kk)[0], rl = dipoleLoss(l, a, fG * 1e9); return r / (r + rl); },
           Z: function (fG) { var kk = 2 * PI * fG * 1e9 / C0, z = dipoleZin(l, a, kk); return [z[0] * fac + dipoleLoss(l, a, fG * 1e9) * fac, z[1] * fac]; },
           note: 'Induced-EMF impedance of the fixed wire length, swept in frequency'
         },
@@ -167,6 +168,7 @@ registerAntenna({
         ['S₁₁ model', 'Z(f) = (Z₀/R(f₀)) · [Rᵣ(f) + R_L(f) + j(ωL − 1/(ωC))]', 'Tuned with C, ideal transformer to Z₀']
       ],
       s11: {
+        eff: function (fG) { var q = parts(fG * 1e9); return q.Rr / (q.Rr + q.RL); },
         f0: v.f, span: Math.max(0.002, Math.min(0.3, 4 / (Math.SQRT2 * Q))), Z0: v.z0,
         Z: function (fG) { var q = parts(fG * 1e9), w = 2 * PI * fG * 1e9, n = v.z0 / R; return [n * (q.Rr + q.RL), n * (w * q.L - 1 / (w * Ctune))]; },
         note: 'Tuned with a series capacitor and matched with an ideal transformer at f'

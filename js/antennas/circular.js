@@ -101,7 +101,7 @@ registerAntenna({
         ['D₀', 'D₀ = (k₀aₑ)² / (120 G_rad)', 'Directivity'],
         ['Pattern', 'Eθ ∝ cosφ·J₀₂′(k₀aₑ sinθ), Eφ ∝ −cosθ sinφ·J₀₂(k₀aₑ sinθ)', 'Far field of the TM₁₁ mode']
       ],
-      s11: { f0: f0, span: Math.max(0.04, Math.min(0.5, 5 * c.BWq)), Z0: Z0, Z: function (f) { var z = base(f); return [z[0], z[1] + Xp * f / f0]; }, note: 'Resonator model: total Q, resistance at the probe and the probe reactance' },
+      s11: { eff: c.eff, f0: f0, span: Math.max(0.04, Math.min(0.5, 5 * c.BWq)), Z0: Z0, Z: function (f) { var z = base(f); return [z[0], z[1] + Xp * f / f0]; }, note: 'Resonator model: total Q, resistance at the probe and the probe reactance' },
       pattern: {
         P: function (th, ph) { return circPatchPower(th, ph, k0 * c.ae); }, hemi: true, cuts: PATCH_CUTS,
         decor: [{ pts: (function () { var p = []; for (var i = 0; i < 24; i++) { var t = 2 * PI * i / 24; p.push([0.22 * Math.cos(t), 0.22 * Math.sin(t), 0]); } return p; })() }],
